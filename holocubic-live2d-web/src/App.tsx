@@ -180,16 +180,17 @@ export const App = () => {
 
   return (
     <main className="flex h-svh w-full flex-col overflow-hidden bg-background text-foreground">
-      <header className="flex h-16 shrink-0 items-center justify-between border-b px-5 sm:px-6">
+      <header className="flex h-16 shrink-0 items-center justify-between border-b bg-primary px-5 text-white sm:px-6">
         <div className="flex items-center gap-2 font-semibold">
           <SparklesIcon className="size-5" />
           HoloCubic{" "}
-          <span className="font-normal text-muted-foreground">Chat</span>
+          <span className="font-normal">Chat</span>
         </div>
         <div className="flex items-center gap-2">
           <Button
             variant="ghost"
             size="sm"
+            className="hover:bg-black/10 hover:text-inherit dark:hover:bg-white/10 focus-visible:ring-current"
             disabled={busy || !messages.length}
             onClick={handleNewChat}
           >
@@ -199,6 +200,7 @@ export const App = () => {
           <Button
             variant="ghost"
             size="icon"
+            className="hover:bg-black/10 hover:text-inherit dark:hover:bg-white/10 focus-visible:ring-current"
             aria-label="切换深色 / 浅色模式"
             title="切换深色 / 浅色模式"
             onClick={() => setTheme(theme === "dark" ? "light" : "dark")}

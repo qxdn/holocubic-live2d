@@ -54,10 +54,10 @@ export const Contacts = ({
         <button
           type="button"
           aria-current="true"
-          className="mt-4 flex w-full items-center gap-3 rounded-lg border border-primary/20 bg-primary/10 p-3 text-left text-sm font-medium focus-visible:outline-2 focus-visible:outline-ring"
+          className="mt-4 flex w-full items-center gap-3 rounded-lg border border-primary/60 bg-primary/20 p-3 text-left text-sm font-medium focus-visible:outline-2 focus-visible:outline-ring"
           onClick={onOpenChat}
         >
-          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-background text-primary">
+          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
             <UserRoundIcon aria-hidden="true" className="size-4" />
           </span>
           {characterName}

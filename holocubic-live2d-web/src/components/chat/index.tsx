@@ -6,6 +6,7 @@ import { ChatEmptyState } from "@/components/chat/empty-state"
 import type { ChatStatus, UIMessage } from "ai"
 import { SparklesIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { InputGroupAddon } from "@/components/ui/input-group"
 import {
   Conversation,
   ConversationContent,
@@ -13,9 +14,7 @@ import {
 } from "@/components/ai-elements/conversation"
 import {
   PromptInput,
-  PromptInputBody,
   PromptInputTextarea,
-  PromptInputFooter,
   PromptInputSubmit,
 } from "@/components/ai-elements/prompt-input"
 
@@ -61,7 +60,7 @@ export const Chat = ({
           description="聊聊想法、问个问题，或一起解决难题。"
         />
       ) : (
-        <Conversation className="min-h-0">
+        <Conversation className="min-h-0 bg-chat-surface">
           <ConversationContent className="mx-auto w-full max-w-3xl gap-8 px-5 py-8 sm:px-8">
             {messages.map((message, index) => (
               <ChatMessage
@@ -89,7 +88,7 @@ export const Chat = ({
           <ConversationScrollButton aria-label="滚动到最新消息" />
         </Conversation>
       )}
-      <div className="mx-auto w-full max-w-3xl shrink-0 px-4 pt-3 pb-4 sm:px-8 sm:pb-6">
+      <div className="w-full shrink-0 border-t bg-background px-4 pt-3 pb-4 sm:px-8 sm:pb-6 dark:bg-card">
         {error ? (
           <div
             role="alert"
@@ -106,18 +105,19 @@ export const Chat = ({
             </Button>
           </div>
         ) : null}
-        <PromptInput onSubmit={({ text }) => onSend(text)}>
-          <PromptInputBody>
-            <PromptInputTextarea
-              className="py-5 leading-6"
-              aria-label="消息"
-              placeholder="发送消息…"
-              value={input}
-              onChange={(event) => onInputChange(event.target.value)}
-              disabled={busy}
-            />
-          </PromptInputBody>
-          <PromptInputFooter className="justify-end">
+        <PromptInput
+          className="[&>[data-slot=input-group]]:border-border [&>[data-slot=input-group]]:bg-chat-surface dark:[&>[data-slot=input-group]]:bg-muted"
+          onSubmit={({ text }) => onSend(text)}
+        >
+          <PromptInputTextarea
+            className="min-h-0 min-w-0 py-2.5 leading-6"
+            aria-label="消息"
+            placeholder="发送消息…"
+            value={input}
+            onChange={(event) => onInputChange(event.target.value)}
+            disabled={busy}
+          />
+          <InputGroupAddon align="inline-end" className="shrink-0 self-end py-1.5">
             <Input
               key={`${speechMode}:${characterId}`}
               characterId={characterId}
@@ -132,7 +132,7 @@ export const Chat = ({
               disabled={!busy && !input.trim()}
               aria-label={busy ? "停止生成" : "发送消息"}
             />
-          </PromptInputFooter>
+          </InputGroupAddon>
         </PromptInput>
       </div>
     </>

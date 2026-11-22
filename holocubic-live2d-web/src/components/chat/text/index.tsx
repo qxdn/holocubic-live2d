@@ -64,7 +64,7 @@ export const ChatText = ({
   role: UIMessage["role"]
   streaming: boolean
 }) => (
-  <MessageContent>
+  <MessageContent className="group-[.is-user]:bg-primary group-[.is-user]:text-primary-foreground">
     {role === "user" ? (
       <p className="whitespace-pre-wrap">{part.text}</p>
     ) : (

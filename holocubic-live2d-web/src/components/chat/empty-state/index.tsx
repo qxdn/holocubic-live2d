@@ -12,7 +12,7 @@ export const ChatEmptyState = ({
   title,
   description,
 }: ChatEmptyStateProps) => (
-  <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
+  <div className="flex flex-1 flex-col items-center justify-center gap-4 bg-chat-surface px-6 text-center">
     <div className="flex size-14 items-center justify-center rounded-2xl bg-muted">
       {icon}
     </div>
