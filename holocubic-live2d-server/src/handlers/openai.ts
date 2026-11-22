@@ -1,42 +1,29 @@
 import { randomUUID } from 'node:crypto'
-import { RequestContext } from '@mastra/core/request-context'
 import type { Handler } from 'hono'
+import type { AgentTextMessage } from '../core/agent/engine.ts'
+import { agentEngine } from '../core/agent/runtime.ts'
 import { AppError, ErrorCodes } from '../core/errors/index.ts'
 import { getCharacter } from '../core/character/registry.ts'
-import { mastra } from '../core/mastra/index.ts'
 import { getCharacterModel } from '../core/services/character-model.ts'
 import { getServiceContext } from '../middleware/request-context.ts'
-
-type ChatMessage =
-  | { role: 'system'; content: string }
-  | { role: 'user'; content: string }
-  | { role: 'assistant'; content: string }
 
 /** Adapts Chat Completions messages to the existing Agent runtime. */
 export const openAIChatCompletionsHandler: Handler = async (c) => {
   const body = await c.req.json<{
     model: string
-    messages: ChatMessage[]
+    messages: AgentTextMessage[]
     stream?: boolean
   }>()
   const character = getCharacter(body.model)
-  const modelId = character.model.modelId
   const serviceContext = getServiceContext(c)
   if (!(await getCharacterModel(serviceContext, character.model))) {
     throw new AppError(ErrorCodes.LIVE2D_MODEL_NOT_FOUND)
   }
 
-  const requestContext = new RequestContext<{
-    modelType: 'live2d' | 'frame2d'
-    modelId: string
-    serviceContext: typeof serviceContext
-  }>()
-  requestContext.set('modelId', modelId)
-  requestContext.set('modelType', character.model.type)
-  requestContext.set('serviceContext', serviceContext)
-
-  const result = await mastra.getAgent(character.id).generate(body.messages, {
-    requestContext,
+  const result = await agentEngine.generate({
+    character,
+    messages: body.messages,
+    serviceContext,
   })
   const id = `chatcmpl-${randomUUID()}`
   const created = Math.floor(Date.now() / 1000)

@@ -1,5 +1,3 @@
-import type { Agent } from '@mastra/core/agent'
-
 /** 角色指定语音供应商、识别语言和合成音色；凭据由服务端配置。 */
 export interface CharacterSpeechConfig {
   readonly tts?: {
@@ -12,12 +10,14 @@ export interface CharacterSpeechConfig {
   }
 }
 
+/** 角色使用的渲染模型类型。 */
+export type CharacterModelType = 'live2d' | 'frame2d'
+
 /** 应用层角色定义，聊天和语音共享同一个注册 ID。 */
 export interface Character {
   readonly id: string
-  readonly agent: Agent
   readonly model: {
-    readonly type: 'live2d' | 'frame2d'
+    readonly type: CharacterModelType
     readonly modelId: string
   }
   readonly speech?: CharacterSpeechConfig

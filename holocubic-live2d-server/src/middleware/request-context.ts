@@ -34,8 +34,8 @@ export function ensureTraceId(c: Context): string {
 export const requestContextMiddleware =
   (database: Database): MiddlewareHandler =>
   async (c, next) => {
-    c.set('serviceContext', createServiceContext(database))
     const traceId = ensureTraceId(c)
+    c.set('serviceContext', createServiceContext(database, traceId))
     setTraceIdHeader(c, traceId)
     await next()
     setTraceIdHeader(c, traceId)

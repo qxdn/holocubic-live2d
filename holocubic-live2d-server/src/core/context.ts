@@ -4,6 +4,8 @@ import type { DbExecutor } from './db/sqlite/executor.ts'
 
 /** 每次请求或任务独立创建，跨 service 显式传递当次上下文。 */
 export interface ServiceContext {
+  /** 当前请求或任务的追踪 ID。 */
+  readonly traceId: string
   /** 当前上下文使用的普通数据库或事务数据库。 */
   readonly database: Database
   /** 获取当前普通连接或事务执行器。 */
@@ -14,9 +16,13 @@ export interface ServiceContext {
   transaction<T>(work: (context: ServiceContext) => Promise<T>): Promise<T>
 }
 
-export function createServiceContext(database: Database): ServiceContext {
+export function createServiceContext(
+  database: Database,
+  traceId: string,
+): ServiceContext {
   return {
     database,
+    traceId,
     getExecutor() {
       return this.database.getExecutor()
     },

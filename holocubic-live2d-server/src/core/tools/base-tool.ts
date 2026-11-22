@@ -4,6 +4,7 @@ import type {
   ToolExecutionContext,
 } from '@mastra/core/tools'
 import type { z } from 'zod'
+import type { ServiceContext } from '../context.ts'
 import { AppError, ErrorCodes } from '../errors/index.ts'
 
 /** 客户端和服务端工具共用基类，服务端执行时提供钩子和日志。 */
@@ -81,7 +82,9 @@ export abstract class BaseTool<Input = void, Output = unknown> {
       const fields = {
         toolId: id,
         toolCallId: context.agent?.toolCallId,
-        traceId: context.requestContext.get('traceId'),
+        traceId: context.requestContext.get<'serviceContext', ServiceContext>(
+          'serviceContext',
+        )?.traceId,
       }
       observe.log('info', 'Tool started', fields)
       try {
