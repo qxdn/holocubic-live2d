@@ -8,11 +8,22 @@ import {
 import { Chat } from "@/components/chat"
 import { useTts } from "@/components/chat/use-tts"
 import { toast } from "sonner"
-import { Live2D, getMotions } from "@/components/live2d"
-import type { Live2DHandle } from "@/components/live2d"
+import { getMotions } from "@/components/live2d"
+import {
+  CharacterStage,
+  type CharacterStageHandle,
+} from "@/components/character-stage"
 import { StoryBook, useControls } from "@/components/story-book"
-import { MoonIcon, SquarePenIcon, SparklesIcon, SunIcon } from "lucide-react"
+import {
+  ArrowLeftIcon,
+  MoonIcon,
+  ScanFaceIcon,
+  SparklesIcon,
+  SquarePenIcon,
+  SunIcon,
+} from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { Contacts } from "@/components/contacts"
 import { useTheme } from "@/components/theme-provider"
 import { isDev } from "@/lib/env"
 
@@ -22,12 +33,14 @@ const modelUrls = {
 }
 
 const characterId = "testAgent"
+const characterName = "测试助手"
 
 /** Owns page layout and chat data flow; sessions reset on page reload. */
 export const App = () => {
   const tts = useTts()
-  const live2dRef = useRef<Live2DHandle>(null)
+  const stageRef = useRef<CharacterStageHandle>(null)
   const { theme, setTheme } = useTheme()
+  const [panel, setPanel] = useState<"contacts" | "chat" | "stage">("chat")
 
   const [{ modelUrl }] = useControls(
     () => ({
@@ -60,7 +73,7 @@ export const App = () => {
           options: Array.from(motions.keys()),
         },
         播放动作: button((get) => {
-          void live2dRef.current
+          void stageRef.current
             ?.playMotion(get("Live2D.motionName"))
             .catch(console.error)
         }),
@@ -104,9 +117,9 @@ export const App = () => {
           throw new Error("Live2D 动作参数缺少 name")
         }
 
-        const live2d = live2dRef.current
-        if (!live2d) throw new Error("Live2D 尚未就绪")
-        const output = await live2d.playMotion(input.name)
+        const stage = stageRef.current
+        if (!stage) throw new Error("角色展示尚未就绪")
+        const output = await stage.playMotion(input.name)
         // SDK 在处理工具回调时等待本函数，结果写入不能在这里 await。
         void addToolOutput({
           tool: "live2d_motion",
@@ -199,12 +212,44 @@ export const App = () => {
         </div>
       </header>
       {isDev ? <StoryBook mode="floating" /> : <Leva hidden />}
-      {/* 侧栏预留给设置与 Live2D；窄屏先保证聊天区域可用。 */}
-      <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[14rem_minmax(0,1fr)_17rem] xl:grid-cols-[16rem_minmax(0,1fr)_21rem]">
+        <Contacts
+          characterName={characterName}
+          visible={panel === "contacts"}
+          onOpenChat={() => setPanel("chat")}
+        />
         <section
-          aria-label="Chat"
-          className="flex min-h-0 min-w-0 flex-col overflow-hidden"
+          aria-labelledby="chat-heading"
+          className={`${panel === "chat" ? "flex" : "hidden"} min-h-0 min-w-0 flex-col overflow-hidden lg:flex`}
         >
+          <div className="shrink-0 border-b">
+            <div className="flex h-14 items-center gap-2 px-4 lg:h-17">
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label="打开联系人"
+                className="lg:hidden"
+                onClick={() => setPanel("contacts")}
+              >
+                <ArrowLeftIcon />
+              </Button>
+              <h2
+                id="chat-heading"
+                className="min-w-0 flex-1 truncate font-semibold"
+              >
+                {characterName}
+              </h2>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label="查看角色"
+                className="lg:hidden"
+                onClick={() => setPanel("stage")}
+              >
+                <ScanFaceIcon />
+              </Button>
+            </div>
+          </div>
           <Chat
             characterId={characterId}
             messages={messages}
@@ -231,14 +276,13 @@ export const App = () => {
             }}
           />
         </section>
-        <aside
-          aria-label="Live2D"
-          className="relative hidden min-h-0 overflow-hidden border-l lg:block"
-        >
-          <Live2D ref={live2dRef} modelUrl={modelUrl} />
-        </aside>
+        <CharacterStage
+          ref={stageRef}
+          live2dUrl={modelUrl}
+          visible={panel === "stage"}
+          onOpenChat={() => setPanel("chat")}
+        />
       </div>
-      <footer aria-label="页脚预留区域" className="h-10 shrink-0 border-t" />
     </main>
   )
 }
