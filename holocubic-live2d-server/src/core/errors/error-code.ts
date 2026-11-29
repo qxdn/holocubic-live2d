@@ -23,6 +23,7 @@ export const ErrorCodes = {
   CHARACTER_TTS_NOT_CONFIGURED: defineErrorCode('10204', '角色未配置语音合成'),
   TTS_CANCELED: defineErrorCode('10205', '语音合成已取消'),
   AGENT_NOT_FOUND: defineErrorCode('10301', 'Agent 不存在'),
+  CHAT_SESSION_NOT_FOUND: defineErrorCode('10401', '会话不存在'),
   // 2：外部错误；01：服务提供方；01：获取模型列表失败。
   PROVIDER_MODELS_FETCH_FAILED: defineErrorCode('20101', '获取模型列表失败'),
   SPEECH_PROVIDER_FAILED: defineErrorCode('20201', '语音识别服务失败'),
@@ -36,6 +37,14 @@ export const ErrorCodes = {
   ),
   // 3：系统报错；02：数据库配置；01：不支持的数据库类型。
   DATABASE_TYPE_UNSUPPORTED: defineErrorCode('30201', '不支持的数据库类型'),
+  LOCK_ERROR: defineErrorCode('30202', '锁获取失败'),
+  CHAT_SESSION_UPDATE_FAILED: defineErrorCode('30203', '会话更新失败'),
+  MESSAGE_QUERY_NOT_IMPLEMENTED: defineErrorCode('30204', '尚未接入消息查询'),
+  CHAT_SESSION_INSERT_FAILED: defineErrorCode('30205', '会话创建失败'),
+  CHAT_MESSAGE_SAVE_FAILED: defineErrorCode('30206', '消息保存失败'),
+  CHAT_MESSAGE_UPDATE_FAILED: defineErrorCode('30207', '消息更新失败'),
+  CHAT_SESSION_DELETE_FAILED: defineErrorCode('30208', '会话删除失败'),
+  CHAT_MESSAGE_DELETE_FAILED: defineErrorCode('30209', '消息删除失败'),
   SPEECH_PROVIDER_NOT_FOUND: defineErrorCode('30301', '语音识别供应商未配置'),
   SPEECH_PROVIDER_CONFIG_INVALID: defineErrorCode(
     '30302',

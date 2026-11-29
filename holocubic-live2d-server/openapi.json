@@ -153,6 +153,10 @@
                     "type": "string",
                     "minLength": 1
                   },
+                  "sessionId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
                   "enableTts": {
                     "type": "boolean",
                     "default": false
@@ -171,6 +175,15 @@
         "responses": {
           "200": {
             "description": "AI SDK UI message SSE 流；enableTts 为 true 且角色配置 TTS 时追加 transient data-audio 和 data-audio-end 事件。",
+            "headers": {
+              "X-Chat-Session-Id": {
+                "description": "本轮使用的会话 ID，后续请求可通过 sessionId 复用。",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
             "content": {
               "text/event-stream": {
                 "schema": {

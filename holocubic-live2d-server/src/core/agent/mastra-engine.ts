@@ -1,7 +1,6 @@
 import { handleChatStream } from '@mastra/ai-sdk'
 import type { Mastra } from '@mastra/core/mastra'
 import { RequestContext } from '@mastra/core/request-context'
-import type { UIMessage } from 'ai'
 import type { AgentEngine, AgentRunInput, AgentTextMessage } from './engine.ts'
 
 export class MastraAgentEngine implements AgentEngine {
@@ -17,13 +16,17 @@ export class MastraAgentEngine implements AgentEngine {
     return { text: result.text }
   }
 
-  stream(input: AgentRunInput<UIMessage>, onError: (error: unknown) => string) {
+  stream(...[input, onError]: Parameters<AgentEngine['stream']>) {
+    const { conversation } = input
     return handleChatStream({
       mastra: this.mastra,
       agentId: input.character.id,
       version: 'v7',
       params: {
         messages: input.messages,
+        memory: conversation
+          ? { thread: conversation.sessionId, resource: conversation.resourceId }
+          : undefined,
         requestContext: createRequestContext(input),
         abortSignal: input.abortSignal,
       },

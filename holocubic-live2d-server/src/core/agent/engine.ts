@@ -17,7 +17,9 @@ export type AgentTextMessage =
 export interface AgentEngine {
   generate(input: AgentRunInput<AgentTextMessage>): Promise<{ text: string }>
   stream(
-    input: AgentRunInput<UIMessage>,
+    input: AgentRunInput<UIMessage> & {
+      conversation?: { sessionId: string; resourceId: string }
+    },
     onError: (error: unknown) => string,
   ): Promise<ReadableStream<UIMessageChunk>>
 }

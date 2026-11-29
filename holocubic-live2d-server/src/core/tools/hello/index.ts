@@ -8,11 +8,11 @@ export class HelloTool extends BaseTool<{ name: string }, { message: string }> {
     return z.object({ name: z.string().describe('打招呼的对象名字') })
   }
 
-  protected getOutputSchema() {
+  protected override getOutputSchema() {
     return z.object({ message: z.string() })
   }
 
-  protected execute({ name }: { name: string }) {
+  protected override execute({ name }: { name: string }) {
     return { message: `Hello, ${name}!` }
   }
 }

@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react"
+import { flushSync } from "react-dom"
 import { button, folder, Leva } from "leva"
 import { useChat } from "@ai-sdk/react"
 import {
@@ -56,13 +57,23 @@ export const App = () => {
   )
 
   const motions = getMotions(modelUrl)
+  const [activeSessionId, setActiveSessionId] = useState<string>()
   const transport = useMemo(
     () =>
       new DefaultChatTransport({
         api: "/api/chat",
-        body: { characterId },
+        body: { characterId, sessionId: activeSessionId },
+        fetch: async (input, init) => {
+          const response = await globalThis.fetch(input, init)
+          const sessionId = response.headers.get("X-Chat-Session-Id")
+          if (response.ok && sessionId && sessionId !== activeSessionId) {
+            // Commit the session before the SDK processes automatic tool follow-ups.
+            flushSync(() => setActiveSessionId(sessionId))
+          }
+          return response
+        },
       }),
-    []
+    [activeSessionId]
   )
   useControls(
     () => ({
@@ -172,6 +183,7 @@ export const App = () => {
 
   const handleNewChat = () => {
     if (busy) return
+    setActiveSessionId(undefined)
     tts.clean()
     setMessages([])
     clearError()

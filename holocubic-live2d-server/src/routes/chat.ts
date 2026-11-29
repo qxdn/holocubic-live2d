@@ -18,6 +18,12 @@ const chatRoute = createRoute({
   },
   responses: {
     200: {
+      headers: {
+        'X-Chat-Session-Id': {
+          description: '本轮使用的会话 ID，后续请求可通过 sessionId 复用。',
+          schema: { type: 'string', format: 'uuid' },
+        },
+      },
       description:
         'AI SDK UI message SSE 流；enableTts 为 true 且角色配置 TTS 时追加 transient data-audio 和 data-audio-end 事件。',
       content: { 'text/event-stream': { schema: z.string() } },

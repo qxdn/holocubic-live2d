@@ -1,5 +1,6 @@
 ﻿import type { ServiceContext } from '../context.ts'
 import { Agent } from '@mastra/core/agent'
+import { Memory } from '@mastra/memory'
 import type { createModel } from './model.ts'
 import { getTools, Live2dTool } from '../tools/index.ts'
 import { getCharacterModel } from '../services/character-model.ts'
@@ -22,6 +23,7 @@ export function createAgent({
   return new Agent({
     id,
     name,
+    memory: new Memory(),
     tools: async ({ requestContext }) => {
       const tools = Object.fromEntries(
         getTools().map((tool) => [tool.getId(), tool.toMastraTool()]),
@@ -40,8 +42,9 @@ export function createAgent({
       }
     },
     instructions: async ({ requestContext }) => {
-      if (requestContext.get('modelType') !== 'frame2d')
+      if (requestContext.get('modelType') !== 'frame2d') {
         return instructions
+      }
       const model = await getCharacterModel(
         requestContext.get('serviceContext'),
         {

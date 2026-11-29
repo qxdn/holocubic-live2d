@@ -1,5 +1,7 @@
+import { randomUUID } from 'node:crypto'
 import { createUIMessageStreamResponse, validateUIMessages } from 'ai'
 import { getCharacterModel } from '../core/services/character-model.ts'
+import { ensureChatSession } from '../core/services/chat-session.ts'
 import { AppError, ErrorCodes } from '../core/errors/index.ts'
 import { logger } from '../core/logger/index.ts'
 import { agentEngine } from '../core/agent/runtime.ts'
@@ -26,9 +28,33 @@ export const chatHandler: Handler = async (c) => {
   if (!(await getCharacterModel(serviceContext, character.model))) {
     throw new AppError(ErrorCodes.LIVE2D_MODEL_NOT_FOUND)
   }
-  const messages = await validateUIMessages({ messages: body.messages })
+  const messages = await validateUIMessages({
+    messages: body.messages.map((message) =>
+      message &&
+      typeof message === 'object' &&
+      'role' in message &&
+      message.role === 'user' &&
+      !('id' in message)
+        ? { ...message, id: randomUUID() }
+        : message,
+    ),
+  })
+  const sessionId = body.sessionId ?? randomUUID()
+  // Anonymous clients use a random session UUID as their conversation key.
+  const resourceId = `anonymous:${sessionId}`
+  await ensureChatSession(serviceContext, {
+    sessionId,
+    resourceId,
+    characterId: character.id,
+  })
   const stream = await agentEngine.stream(
-    { character, messages, serviceContext, abortSignal: c.req.raw.signal },
+    {
+      character,
+      messages,
+      serviceContext,
+      abortSignal: c.req.raw.signal,
+      conversation: { sessionId, resourceId },
+    },
     (error) => {
       if (error instanceof AppError) {
         logger.error(
@@ -47,6 +73,7 @@ export const chatHandler: Handler = async (c) => {
     },
   )
   return createUIMessageStreamResponse({
+    headers: { 'X-Chat-Session-Id': sessionId },
     stream: tts
       ? addSpeechToStream(stream, {
           provider: ttsProviderFactory(tts.provider),

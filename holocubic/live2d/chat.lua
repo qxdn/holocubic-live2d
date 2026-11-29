@@ -38,13 +38,7 @@ function M.create(app_state, config, view, tts, speech)
     local response_done, playback_done = false, false
     local status = 0
     reply, motion_played, dirty = nil, false, false
-    local messages = {}
-    for index, message in ipairs(app_state.messages) do
-      messages[index] = {
-        id = "message-" .. index, role = message.role,
-        parts = { { type = "text", text = message.content } },
-      }
-    end
+    local message = app_state.messages[#app_state.messages]
 
     local function complete()
       if not live or app_state.stopped or not response_done or not playback_done then return end
@@ -119,11 +113,21 @@ function M.create(app_state, config, view, tts, speech)
         headers = { ["Content-Type"] = "application/json", Accept = "text/event-stream" },
       })
       app_state.request = connection
-      connection:setbody(sjson.encode({ characterId = config.character_id, enableTts = true, messages = messages }))
-      connection:on("headers", function(code)
+      connection:setbody(sjson.encode({
+        characterId = config.character_id, enableTts = true,
+        sessionId = app_state.session_id,
+        messages = { { role = message.role, parts = { { type = "text", text = message.content } } } },
+      }))
+      connection:on("headers", function(code, headers)
         if not live or app_state.request ~= connection then connection:close() return end
         status = code
-        if code ~= 200 then fail("请求失败：" .. tostring(code)) end
+        if code ~= 200 then fail("请求失败：" .. tostring(code)) return end
+        for name, value in pairs(headers or {}) do
+          if name:lower() == "x-chat-session-id" then
+            app_state.session_id = value
+            break
+          end
+        end
       end)
       connection:on("data", function(code, data)
         if not live or app_state.request ~= connection or app_state.stopped or app.exiting() then
