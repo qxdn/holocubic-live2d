@@ -9,6 +9,10 @@ export function registerCharacter(character: Character): void {
   characters.set(character.id, character)
 }
 
+export function listCharacters(): Character[] {
+  return Array.from(characters.values())
+}
+
 /** 按注册 ID 获取角色；未知 ID 不回退到其他 Agent。 */
 export function getCharacter(characterId: string): Character {
   const character = characters.get(characterId)

@@ -13,6 +13,7 @@ export const testAgentSpeech: CharacterSpeechConfig = {
 export const createTestCharacter = () =>
   createCharacter({
     id: 'testAgent',
+    runtime: 'prismshadow',
     agentId: 'test-agent',
     name: 'Test Agent',
     persona: '你是一个测试助手。请用简洁的中文回答用户的问题。',

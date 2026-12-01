@@ -6,6 +6,118 @@
   },
   "components": {
     "schemas": {
+      "CharacterListResponse": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          },
+          "success": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CharacterSummary"
+            }
+          }
+        },
+        "required": ["code", "traceId", "success", "message", "data"]
+      },
+      "CharacterSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "name"]
+      },
+      "CharacterDetailResponse": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          },
+          "success": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CharacterDetail"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": ["code", "traceId", "success", "message", "data"]
+      },
+      "CharacterDetail": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/CharacterSummary"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "model": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": ["live2d", "frame2d"]
+                  },
+                  "modelId": {
+                    "type": "string"
+                  }
+                },
+                "required": ["type", "modelId"]
+              },
+              "capabilities": {
+                "type": "object",
+                "properties": {
+                  "asr": {
+                    "type": "boolean"
+                  },
+                  "tts": {
+                    "type": "boolean"
+                  }
+                },
+                "required": ["asr", "tts"]
+              }
+            },
+            "required": ["model", "capabilities"]
+          }
+        ]
+      },
       "Live2dModelPageResponse": {
         "type": "object",
         "properties": {
@@ -188,6 +300,55 @@
               "text/event-stream": {
                 "schema": {
                   "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/characters": {
+      "get": {
+        "operationId": "listCharacters",
+        "tags": ["Character"],
+        "summary": "获取角色列表",
+        "responses": {
+          "200": {
+            "description": "统一业务响应，data 为角色列表。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CharacterListResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/characters/{id}": {
+      "get": {
+        "operationId": "getCharacter",
+        "tags": ["Character"],
+        "summary": "按注册 ID 获取角色详情",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一业务响应，data 为角色详情，未找到时为 null。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CharacterDetailResponse"
                 }
               }
             }

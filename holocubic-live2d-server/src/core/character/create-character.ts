@@ -6,13 +6,13 @@ import type { Character } from './definition.ts'
 
 type CharacterDefinition = Character & {
   readonly agentId?: string
-  readonly name: string
   readonly agentModel: ReturnType<typeof createModel>
 }
 
 /** Builds, registers, and returns a complete Character from its definition. */
 export function createCharacter({
   id,
+  runtime,
   agentId = id,
   name,
   agentModel,
@@ -31,6 +31,8 @@ export function createCharacter({
   })
   const character: Character = {
     id,
+    runtime,
+    name,
     model,
     speech,
     persona,

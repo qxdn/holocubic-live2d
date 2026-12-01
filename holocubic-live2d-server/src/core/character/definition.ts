@@ -16,6 +16,8 @@ export type CharacterModelType = 'live2d' | 'frame2d'
 /** 应用层角色定义，聊天和语音共享同一个注册 ID。 */
 export interface Character {
   readonly id: string
+  readonly runtime: 'mastra' | 'prismshadow'
+  readonly name: string
   readonly model: {
     readonly type: CharacterModelType
     readonly modelId: string
