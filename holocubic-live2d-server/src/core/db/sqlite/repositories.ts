@@ -122,7 +122,9 @@ export class SqliteLive2dMotionRepository implements Live2dMotionRepository {
   }
 
   async findByModelIds(executor: DbExecutor, modelIds: string[]) {
-    if (modelIds.length === 0) return []
+    if (modelIds.length === 0) {
+      return []
+    }
     const ids = sql.join(
       modelIds.map((id) => sql`${id}`),
       sql`, `,
@@ -158,7 +160,9 @@ export class SqliteChatSessionRepository implements ChatSessionRepository {
   }
 
   async batchQueryByIds(db: DbExecutor, ids: string[], resourceId?: string) {
-    if (!ids.length) return []
+    if (!ids.length) {
+      return []
+    }
     const rows = await db.all<SessionRow>(sql`
       SELECT ${sessionColumns} FROM chat_sessions
       WHERE id IN (${sql.join(
@@ -204,7 +208,9 @@ export class SqliteChatSessionRepository implements ChatSessionRepository {
     if (record.resourceId != null) {
       assignments.push(sql`resource_id = ${record.resourceId}`)
     }
-    if (record.title != null) assignments.push(sql`title = ${record.title}`)
+    if (record.title != null) {
+      assignments.push(sql`title = ${record.title}`)
+    }
     if (record.metadata != null) {
       assignments.push(sql`metadata = ${JSON.stringify(record.metadata)}`)
     }
@@ -229,7 +235,9 @@ export class SqliteChatSessionRepository implements ChatSessionRepository {
 /** 访问预建的消息表，读写时转换正文 JSON 和 Unix 毫秒时间戳。 */
 export class SqliteChatMessageRepository implements ChatMessageRepository {
   async batchQueryByIds(db: DbExecutor, ids: string[]) {
-    if (!ids.length) return []
+    if (!ids.length) {
+      return []
+    }
     const rows = await db.all<MessageRow>(sql`
       SELECT ${messageColumns} FROM chat_messages
       WHERE id IN (${sql.join(
@@ -276,7 +284,9 @@ export class SqliteChatMessageRepository implements ChatMessageRepository {
     db: DbExecutor,
     query: Parameters<ChatMessageRepository['page']>[1],
   ) {
-    if (!query.sessionIds.length) return []
+    if (!query.sessionIds.length) {
+      return []
+    }
     const sort = query.direction === 'ASC' ? sql`ASC` : sql`DESC`
     const pagination =
       query.limit === undefined
@@ -292,7 +302,9 @@ export class SqliteChatMessageRepository implements ChatMessageRepository {
   }
 
   async count(db: DbExecutor, query: ChatMessageQuery) {
-    if (!query.sessionIds.length) return 0
+    if (!query.sessionIds.length) {
+      return 0
+    }
     const row = await db.get<{ total: number }>(sql`
       SELECT COUNT(*) AS total FROM chat_messages
       WHERE ${this.messageConditions(query)}
@@ -301,7 +313,9 @@ export class SqliteChatMessageRepository implements ChatMessageRepository {
   }
 
   async queryWindows(db: DbExecutor, windows: ChatMessageWindow[]) {
-    if (!windows.length) return []
+    if (!windows.length) {
+      return []
+    }
     const queries = windows.map(({ sessionId, position, direction, limit }) => {
       const operator = direction === 'ASC' ? sql`>` : sql`<`
       const sort = direction === 'ASC' ? sql`ASC` : sql`DESC`
@@ -342,14 +356,18 @@ export class SqliteChatMessageRepository implements ChatMessageRepository {
     record: Parameters<ChatMessageRepository['update']>[1],
   ) {
     const assignments = []
-    if (record.role != null) assignments.push(sql`role = ${record.role}`)
+    if (record.role != null) {
+      assignments.push(sql`role = ${record.role}`)
+    }
     if (record.content != null) {
       assignments.push(sql`content = ${JSON.stringify(record.content)}`)
     }
     if (record.updatedAt != null) {
       assignments.push(sql`updated_at = ${record.updatedAt.getTime()}`)
     }
-    if (assignments.length === 0) return 0
+    if (assignments.length === 0) {
+      return 0
+    }
 
     return runAffectedRows(
       db,

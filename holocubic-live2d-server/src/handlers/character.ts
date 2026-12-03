@@ -9,11 +9,11 @@ export const listCharactersHandler: Handler = (c) => {
 
 /** 按注册 ID 返回角色的公开信息和已配置的语音能力。 */
 export const getCharacterHandler: Handler = (c) => {
-  const { id, name, model, speech } = getCharacter(c.req.param('id')!)
+  const { id, name, renderModel, speech } = getCharacter(c.req.param('id')!)
   return success(c, {
     id,
     name,
-    model,
+    model: renderModel,
     capabilities: {
       asr: Boolean(speech?.asr),
       tts: Boolean(speech?.tts),

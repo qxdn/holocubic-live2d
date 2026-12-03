@@ -41,12 +41,12 @@ function createRequestContext({
   serviceContext,
 }: AgentRunInput<unknown>) {
   const requestContext = new RequestContext<{
-    modelType: typeof character.model.type
+    modelType: typeof character.renderModel.type
     modelId: string
     serviceContext: typeof serviceContext
   }>()
-  requestContext.set('modelType', character.model.type)
-  requestContext.set('modelId', character.model.modelId)
+  requestContext.set('modelType', character.renderModel.type)
+  requestContext.set('modelId', character.renderModel.modelId)
   requestContext.set('serviceContext', serviceContext)
   return requestContext
 }

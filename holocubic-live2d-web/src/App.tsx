@@ -48,7 +48,7 @@ export const App = () => {
       Live2D: folder({
         modelUrl: {
           label: "模型",
-          value: modelUrls.Haru,
+          value: modelUrls.Hiyori,
           options: modelUrls,
         },
       }),
@@ -107,7 +107,9 @@ export const App = () => {
   } = useChat({
     transport,
     onData(part) {
-      if (part.type === "data-audio") tts.play(part.data)
+      if (part.type === "data-audio") {
+        tts.play(part.data)
+      }
       // audio-end closes synthesis; queued browser audio must finish playing.
     },
     onError() {
@@ -115,7 +117,9 @@ export const App = () => {
     },
     sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithToolCalls,
     async onToolCall({ toolCall }) {
-      if (toolCall.toolName !== "live2d_motion") return
+      if (toolCall.toolName !== "live2d_motion") {
+        return
+      }
 
       try {
         const input = toolCall.input
@@ -129,7 +133,9 @@ export const App = () => {
         }
 
         const stage = stageRef.current
-        if (!stage) throw new Error("角色展示尚未就绪")
+        if (!stage) {
+          throw new Error("角色展示尚未就绪")
+        }
         const output = await stage.playMotion(input.name)
         // SDK 在处理工具回调时等待本函数，结果写入不能在这里 await。
         void addToolOutput({
@@ -159,7 +165,9 @@ export const App = () => {
         transient: false,
         disabled: busy,
         onChange: (_value: boolean, _path, { initial }) => {
-          if (initial) return
+          if (initial) {
+            return
+          }
           tts.clean()
         },
       },
@@ -168,10 +176,15 @@ export const App = () => {
   )
 
   const handleSend = async (text: string) => {
-    if (busy || !text.trim()) return
+    if (busy || !text.trim()) {
+      return
+    }
     try {
-      if (enableTts) await tts.prepare()
-      else tts.clean()
+      if (enableTts) {
+        await tts.prepare()
+      } else {
+        tts.clean()
+      }
     } catch (cause) {
       toast.error(cause instanceof Error ? cause.message : "音频播放初始化失败")
       return
@@ -182,7 +195,9 @@ export const App = () => {
   }
 
   const handleNewChat = () => {
-    if (busy) return
+    if (busy) {
+      return
+    }
     setActiveSessionId(undefined)
     tts.clean()
     setMessages([])
@@ -195,14 +210,13 @@ export const App = () => {
       <header className="flex h-16 shrink-0 items-center justify-between border-b bg-primary px-5 text-white sm:px-6">
         <div className="flex items-center gap-2 font-semibold">
           <SparklesIcon className="size-5" />
-          HoloCubic{" "}
-          <span className="font-normal">Chat</span>
+          HoloCubic <span className="font-normal">Chat</span>
         </div>
         <div className="flex items-center gap-2">
           <Button
             variant="ghost"
             size="sm"
-            className="hover:bg-black/10 hover:text-inherit dark:hover:bg-white/10 focus-visible:ring-current"
+            className="hover:bg-black/10 hover:text-inherit focus-visible:ring-current dark:hover:bg-white/10"
             disabled={busy || !messages.length}
             onClick={handleNewChat}
           >
@@ -212,7 +226,7 @@ export const App = () => {
           <Button
             variant="ghost"
             size="icon"
-            className="hover:bg-black/10 hover:text-inherit dark:hover:bg-white/10 focus-visible:ring-current"
+            className="hover:bg-black/10 hover:text-inherit focus-visible:ring-current dark:hover:bg-white/10"
             aria-label="切换深色 / 浅色模式"
             title="切换深色 / 浅色模式"
             onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
@@ -277,10 +291,15 @@ export const App = () => {
               void stop()
             }}
             onRegenerate={async () => {
-              if (busy) return
+              if (busy) {
+                return
+              }
               try {
-                if (enableTts) await tts.prepare()
-                else tts.clean()
+                if (enableTts) {
+                  await tts.prepare()
+                } else {
+                  tts.clean()
+                }
                 void regenerate({ body: { enableTts } })
               } catch (cause) {
                 toast.error(

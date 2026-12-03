@@ -9,6 +9,18 @@ import { defineConfig, globalIgnores } from 'eslint/config'
 export default defineConfig([
   globalIgnores(['dist']),
   {
+    files: ['**/*.{js,mjs,cjs,ts,tsx}'],
+    ignores: [
+      'public/**',
+      'src/api/generated.ts',
+      'src/api/models/**',
+      'src/components/ui/**',
+      'src/components/ai-elements/**',
+      'src/components/theme-provider.tsx',
+    ],
+    rules: { curly: ['error', 'all'] },
+  },
+  {
     files: ['**/*.{ts,tsx}'],
     extends: [
       js.configs.recommended,

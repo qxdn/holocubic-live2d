@@ -20,7 +20,9 @@ async function fetchResponse(
   options?: RequestInit
 ): Promise<Response> {
   const headers = new Headers(options?.headers)
-  if (!headers.has("Accept")) headers.set("Accept", "application/json")
+  if (!headers.has("Accept")) {
+    headers.set("Accept", "application/json")
+  }
 
   const baseURL = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "")
   return fetch(`${baseURL}${url}`, {
@@ -36,10 +38,14 @@ async function parseResponse(response: Response): Promise<unknown> {
     body = await response.json()
   } catch (error) {
     // 保留主动取消或读取中断的原始错误，只转换 JSON 解析错误。
-    if (!(error instanceof SyntaxError)) throw error
+    if (!(error instanceof SyntaxError)) {
+      throw error
+    }
     throw new ApiError("服务器返回了无效的 JSON", response.status, null)
   }
-  if (response.ok) return body
+  if (response.ok) {
+    return body
+  }
   const result = body as {
     message?: string
     error?: { message?: string }

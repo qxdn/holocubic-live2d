@@ -1,45 +1,41 @@
 ﻿import type { ServiceContext } from '../context.ts'
 import { Agent } from '@mastra/core/agent'
+import type { Character } from '../character/definition.ts'
 import { Memory } from '@mastra/memory'
 import type { createModel } from './model.ts'
-import { getTools, Live2dTool } from '../tools/index.ts'
+import { resolveCharacterTools } from '../tools/index.ts'
+import { toMastraTool } from '../mastra/to-mastra-tool.ts'
 import { getCharacterModel } from '../services/character-model.ts'
-import { getLive2dModel } from '../services/live2d.ts'
 import { AppError, ErrorCodes } from '../errors/index.ts'
 import { buildFrame2dPrompt } from './frame2d-prompt.ts'
 
-/** 使用指定模型创建带有公共工具的 Agent。 */
+/** 使用指定模型和角色启用的工具创建 Agent。 */
 export function createAgent({
   id,
-  name,
+  character,
   instructions,
   model,
 }: {
   id: string
-  name: string
+  character: Character
   instructions: string
   model: ReturnType<typeof createModel>
 }) {
   return new Agent({
     id,
-    name,
+    name: character.name,
     memory: new Memory(),
     tools: async ({ requestContext }) => {
-      const tools = Object.fromEntries(
-        getTools().map((tool) => [tool.getId(), tool.toMastraTool()]),
+      const tools = await resolveCharacterTools(
+        character,
+        requestContext.get<'serviceContext', ServiceContext>('serviceContext'),
       )
-      if (requestContext.get('modelType') === 'frame2d') return tools
-      const modelId = requestContext.get<'modelId', string>('modelId')
-      const context = requestContext.get<'serviceContext', ServiceContext>(
-        'serviceContext',
+      return Object.fromEntries(
+        tools.map((tool) => {
+          const mastraTool = toMastraTool(tool)
+          return [mastraTool.id, mastraTool]
+        }),
       )
-      const model = await getLive2dModel(context, modelId)
-      if (!model) throw new AppError(ErrorCodes.LIVE2D_MODEL_NOT_FOUND)
-      const live2dTool = new Live2dTool(model)
-      return {
-        ...tools,
-        [live2dTool.getId()]: live2dTool.toMastraTool(),
-      }
     },
     instructions: async ({ requestContext }) => {
       if (requestContext.get('modelType') !== 'frame2d') {
@@ -52,7 +48,9 @@ export function createAgent({
           modelId: requestContext.get('modelId'),
         },
       )
-      if (!model) throw new AppError(ErrorCodes.LIVE2D_MODEL_NOT_FOUND)
+      if (!model) {
+        throw new AppError(ErrorCodes.LIVE2D_MODEL_NOT_FOUND)
+      }
       return `${instructions}\n\n${buildFrame2dPrompt(model)}`
     },
     model,

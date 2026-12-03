@@ -39,7 +39,9 @@ export const telemetryMiddleware: MiddlewareHandler = async (c, next) => {
         }
         span.updateName(`${c.req.method} ${route || 'unmatched'}`)
         span.setAttributes(attributes)
-        if (status >= 500) span.setStatus({ code: SpanStatusCode.ERROR })
+        if (status >= 500) {
+          span.setStatus({ code: SpanStatusCode.ERROR })
+        }
         duration.record((performance.now() - start) / 1000, attributes)
         span.end()
       }

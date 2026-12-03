@@ -42,7 +42,9 @@ export function addSpeechToStream(
   return new ReadableStream<UIMessageChunk>({
     start(output) {
       const write = (chunk: UIMessageChunk) => {
-        if (!closed) output.enqueue(chunk)
+        if (!closed) {
+          output.enqueue(chunk)
+        }
       }
       const run = async () => {
         let finish: Extract<UIMessageChunk, { type: 'finish' }> | undefined
@@ -74,10 +76,15 @@ export function addSpeechToStream(
           )
           while (true) {
             const { value: chunk, done } = await reader.read()
-            if (speechError) throw speechError
-            if (done) break
-            if (chunk.type === 'error')
+            if (speechError) {
+              throw speechError
+            }
+            if (done) {
+              break
+            }
+            if (chunk.type === 'error') {
               throw new AppError(ErrorCodes.UNKNOWN_ERROR, chunk.errorText)
+            }
             if (chunk.type === 'abort') {
               write(chunk)
               return
@@ -87,14 +94,21 @@ export function addSpeechToStream(
               continue
             }
             write(chunk)
-            if (chunk.type !== 'text-delta') continue
+            if (chunk.type !== 'text-delta') {
+              continue
+            }
             const text = filter.push(chunk.delta)
-            if (!text) continue
-            if (text.trim()) hasText = true
+            if (!text) {
+              continue
+            }
+            if (text.trim()) {
+              hasText = true
+            }
             session.sendText(text)
           }
-          if (!finish || finish.finishReason === 'error')
+          if (!finish || finish.finishReason === 'error') {
             throw new AppError(ErrorCodes.UNKNOWN_ERROR, '聊天流未正常结束')
+          }
           if (hasText) {
             session.finish()
             await audioDone
@@ -108,8 +122,9 @@ export function addSpeechToStream(
           if (
             error instanceof AppError &&
             error.code === ErrorCodes.TTS_CANCELED.code
-          )
+          ) {
             return
+          }
           if (!closed) {
             logger.warn({ err: error }, 'Chat speech stream failed')
             output.enqueue({

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { Handler } from 'hono'
 import type { AgentTextMessage } from '../core/agent/engine.ts'
-import { agentEngine } from '../core/agent/runtime.ts'
+import { getAgentEngine } from '../core/agent/runtime.ts'
 import { AppError, ErrorCodes } from '../core/errors/index.ts'
 import { getCharacter } from '../core/character/registry.ts'
 import { getCharacterModel } from '../core/services/character-model.ts'
@@ -16,11 +16,11 @@ export const openAIChatCompletionsHandler: Handler = async (c) => {
   }>()
   const character = getCharacter(body.model)
   const serviceContext = getServiceContext(c)
-  if (!(await getCharacterModel(serviceContext, character.model))) {
+  if (!(await getCharacterModel(serviceContext, character.renderModel))) {
     throw new AppError(ErrorCodes.LIVE2D_MODEL_NOT_FOUND)
   }
 
-  const result = await agentEngine.generate({
+  const result = await getAgentEngine('mastra').generate({
     character,
     messages: body.messages,
     serviceContext,
@@ -63,7 +63,9 @@ export const openAIChatCompletionsHandler: Handler = async (c) => {
   const stream = new ReadableStream<Uint8Array>({
     start(controller) {
       controller.enqueue(encoder.encode(chunk({ role: 'assistant' })))
-      if (content) controller.enqueue(encoder.encode(chunk({ content })))
+      if (content) {
+        controller.enqueue(encoder.encode(chunk({ content })))
+      }
       controller.enqueue(encoder.encode(chunk({}, 'stop')))
       controller.enqueue(encoder.encode('data: [DONE]\n\n'))
       controller.close()

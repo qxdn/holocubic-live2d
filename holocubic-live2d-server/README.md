@@ -151,15 +151,11 @@ pnpm test
 
 ## Tool 声明与复用
 
-每个具体工具在 `src/core/tools/` 下独占一个文件夹，例如 `hello/index.ts`。在工具定义处创建实例并调用 `registerTool(instance)` 保存，构造依赖由该处传入；存储层不创建实例。通过 `getTool(id)` 获取单个实例，或遍历 `getTools()` 并调用 `toMastraTool()`；不存在的 ID 返回 `undefined`。元信息通过基类方法提供：`getId()` 默认返回类名，`getDescription()` 默认返回空字符串，`getExecution()` 默认返回 `server`，具体工具可重写这些方法。公共方法由 `ToolDefinition` 提供，服务端 `BaseTool` 继承这些方法并增加执行增强。
+每个工具在 `src/core/tools/` 下独占一个文件夹，通过 `registerToolFactory(id, factory)` 注册。Mastra 通过 `resolveCharacterTools(character, serviceContext)` 按角色配置取得工具实例，再调用 `toMastraTool(tool)`。未知工具 ID 会报告配置错误。
 
 服务端工具继承 `BaseTool<Input, Output>`，实现 `getInputSchema()` 和 `execute(input, context)`；需要输出校验时重写 `getOutputSchema()`，默认不提供。输入输出 Schema 交给 Mastra 描述参数和校验数据，不会从 TypeScript 方法签名自动生成。
 
-```typescript
-const helloTool = new HelloTool().toMastraTool()
-```
-
-直接导入具体工具类，通过构造函数传入依赖，再调用 `toMastraTool()` 创建原生 Mastra 工具，放入 Agent 的 `tools` 配置即可。
+直接导入具体工具类，通过构造函数传入依赖，再调用 `toMastraTool(tool)` 创建原生 Mastra 工具，放入 Agent 的 `tools` 配置即可。
 
 公共 Service 通过构造函数注入，可以供多个工具使用。调用上下文直接沿用 Mastra，实例不保存本次请求的信息。基类使用 `context.observe` 记录开始、成功、失败和耗时，附带 `toolId`、`toolCallId`、请求 `traceId`；业务异常额外记录 `code`，保留并继续抛出原始异常，不记录完整输入输出。未配置 Mastra 可观测性时，其日志接口可能不输出日志。
 

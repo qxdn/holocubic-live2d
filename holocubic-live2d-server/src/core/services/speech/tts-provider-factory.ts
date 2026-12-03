@@ -48,6 +48,8 @@ export function initTTS(config: TtsProviderConfig): void {
 /** 按 type 获取已注册的 TTS 实例。 */
 export function ttsProviderFactory(type: string): TtsProvider {
   const provider = providers.get(type)
-  if (!provider) throw new AppError(ErrorCodes.TTS_PROVIDER_NOT_FOUND)
+  if (!provider) {
+    throw new AppError(ErrorCodes.TTS_PROVIDER_NOT_FOUND)
+  }
   return provider
 }

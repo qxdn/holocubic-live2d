@@ -24,4 +24,8 @@ export default defineConfig(
     },
   },
   prettier,
+  {
+    files: ['**/*.{js,mjs,cjs,ts,tsx}'],
+    rules: { curly: ['error', 'all'] },
+  },
 )

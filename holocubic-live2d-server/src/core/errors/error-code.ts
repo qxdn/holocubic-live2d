@@ -55,6 +55,10 @@ export const ErrorCodes = {
     '30304',
     '语音合成供应商配置无效',
   ),
+  MODEL_PROVIDER_API_KEY_MISSING: defineErrorCode(
+    '30401',
+    '模型服务供应商缺少 API Key',
+  ),
   // 4：未知错误；00：通用；01：未知错误。
   UNKNOWN_ERROR: defineErrorCode('40001', '未知错误'),
 } as const satisfies Record<string, ErrorCode>

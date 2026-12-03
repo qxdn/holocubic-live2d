@@ -76,7 +76,9 @@ export async function runSileroVad(
   })
   const output = results.output
   const nextState = results.stateN
-  if (!output || !nextState) throw new Error('Invalid Silero VAD model outputs')
+  if (!output || !nextState) {
+    throw new Error('Invalid Silero VAD model outputs')
+  }
 
   return {
     probability: Number(output.data[0]),

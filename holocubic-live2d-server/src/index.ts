@@ -44,10 +44,14 @@ const server = serve(
 
 let shuttingDown = false
 async function shutdown() {
-  if (shuttingDown) return
+  if (shuttingDown) {
+    return
+  }
   shuttingDown = true
   try {
-    for (const client of webSocketServer.clients) client.terminate()
+    for (const client of webSocketServer.clients) {
+      client.terminate()
+    }
     const error = await new Promise<Error | undefined>((resolve) => {
       server.close(resolve)
     })

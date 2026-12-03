@@ -10,7 +10,9 @@ import { success } from '../utils/index.ts'
 export const asrHandler: Handler<AppEnv> = async (c) => {
   const { characterId } = asrQuerySchema.parse(c.req.query())
   const options = getCharacter(characterId).speech?.asr
-  if (!options) throw new AppError(ErrorCodes.AGENT_ASR_NOT_CONFIGURED)
+  if (!options) {
+    throw new AppError(ErrorCodes.AGENT_ASR_NOT_CONFIGURED)
+  }
   const provider = asrProviderFactory(options.provider)
 
   const data = new Uint8Array(await c.req.arrayBuffer())

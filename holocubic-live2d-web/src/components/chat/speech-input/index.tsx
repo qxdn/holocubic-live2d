@@ -56,10 +56,14 @@ export const SpeechInput = ({
   const clean = () => {
     controller.current?.abort()
     const recording = recorder.current
-    if (!recording) return
+    if (!recording) {
+      return
+    }
     recording.onstop = null
     recording.onerror = null
-    if (recording.state === "recording") recording.stop()
+    if (recording.state === "recording") {
+      recording.stop()
+    }
     recording.stream.getTracks().forEach((track) => track.stop())
   }
 
@@ -77,7 +81,9 @@ export const SpeechInput = ({
         cancel = () => reject(signal.reason)
         signal.addEventListener("abort", cancel, { once: true })
         recording.ondataavailable = ({ data }) => {
-          if (data.size) chunks.push(data)
+          if (data.size) {
+            chunks.push(data)
+          }
         }
         recording.onerror = () => reject(new Error("录音失败，请重试"))
         recording.onstop = () =>
@@ -90,13 +96,17 @@ export const SpeechInput = ({
       recording.ondataavailable = null
       recording.onerror = null
       recording.onstop = null
-      if (recording.state === "recording") recording.stop()
+      if (recording.state === "recording") {
+        recording.stop()
+      }
       recording.stream.getTracks().forEach((track) => track.stop())
     }
   }
 
   const start = async () => {
-    if (phase !== "idle") return
+    if (phase !== "idle") {
+      return
+    }
     const { signal } = (controller.current = new AbortController())
     setPhase("starting")
     let media: MediaStream | undefined
@@ -133,15 +143,20 @@ export const SpeechInput = ({
       )
       signal.throwIfAborted()
       const text = result.text.trim()
-      if (text) onTranscript(text)
-      else toast.error("未识别到语音，请重试")
+      if (text) {
+        onTranscript(text)
+      } else {
+        toast.error("未识别到语音，请重试")
+      }
     } catch (cause) {
       if (!signal.aborted) {
         toast.error(cause instanceof Error ? cause.message : "语音输入失败")
       }
     } finally {
       media?.getTracks().forEach((track) => track.stop())
-      if (!signal.aborted) setPhase("idle")
+      if (!signal.aborted) {
+        setPhase("idle")
+      }
     }
   }
 

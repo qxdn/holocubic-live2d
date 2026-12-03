@@ -124,24 +124,27 @@ type DecodedFrame =
  * @see https://docs.volcengine.com/docs/doubao-voice/large-model-streaming-automatic-speech-recognition-api-1?lang=zh
  */
 function decodeFrame(data: WebSocket.RawData, isBinary: boolean): DecodedFrame {
-  if (!isBinary)
+  if (!isBinary) {
     throw new AppError(ErrorCodes.SPEECH_PROTOCOL_INVALID, '预期火山二进制响应')
+  }
   const frame = Array.isArray(data)
     ? Buffer.concat(data)
     : Buffer.isBuffer(data)
       ? data
       : Buffer.from(data)
-  if (frame.length < 8 || frame[0] >> 4 !== 1)
+  if (frame.length < 8 || frame[0] >> 4 !== 1) {
     throw new AppError(ErrorCodes.SPEECH_PROTOCOL_INVALID, '无效的火山协议头')
+  }
   const type = frame[1] >> 4
   const flags = frame[1] & 15
   const compression = frame[2] & 15
   let offset = (frame[0] & 15) * 4
-  if (offset < 4 || offset > frame.length - 4)
+  if (offset < 4 || offset > frame.length - 4) {
     throw new AppError(
       ErrorCodes.SPEECH_PROTOCOL_INVALID,
       '无效的火山协议头长度',
     )
+  }
   const header: FrameHeader = {
     version: frame[0] >> 4,
     headerSize: offset,
@@ -153,46 +156,53 @@ function decodeFrame(data: WebSocket.RawData, isBinary: boolean): DecodedFrame {
     extensions: frame.subarray(4, offset),
   }
   // 本文档仅定义 flags 0~3，不引入 Python 示例额外的 event 字段。
-  if (flags > 3)
+  if (flags > 3) {
     throw new AppError(ErrorCodes.SPEECH_PROTOCOL_INVALID, '未知火山消息标志')
+  }
   let sequence: number | undefined
   let errorCode = 0
   if (type === 15) {
-    if (offset + 8 > frame.length)
+    if (offset + 8 > frame.length) {
       throw new AppError(
         ErrorCodes.SPEECH_PROTOCOL_INVALID,
         '火山错误帧长度不足',
       )
+    }
     errorCode = frame.readUInt32BE(offset)
     offset += 4
   } else if (type === 9) {
     if (flags & 1) {
-      if (offset + 8 > frame.length)
+      if (offset + 8 > frame.length) {
         throw new AppError(
           ErrorCodes.SPEECH_PROTOCOL_INVALID,
           '火山响应序号或长度缺失',
         )
+      }
       sequence = frame.readInt32BE(offset)
       offset += 4
     }
-  } else
+  } else {
     throw new AppError(
       ErrorCodes.SPEECH_PROTOCOL_INVALID,
       `未知火山消息类型 ${type}`,
     )
+  }
   const size = frame.readUInt32BE(offset)
   offset += 4
-  if (offset + size !== frame.length)
+  if (offset + size !== frame.length) {
     throw new AppError(
       ErrorCodes.SPEECH_PROTOCOL_INVALID,
       '火山响应负载长度不匹配',
     )
+  }
   let payload: Buffer = frame.subarray(offset)
-  if (compression === 1) payload = gunzipSync(payload)
-  else if (compression !== 0)
+  if (compression === 1) {
+    payload = gunzipSync(payload)
+  } else if (compression !== 0) {
     throw new AppError(ErrorCodes.SPEECH_PROTOCOL_INVALID, '未知火山压缩方式')
+  }
 
-  if (type === 15)
+  if (type === 15) {
     return {
       type: 'error',
       header,
@@ -200,8 +210,10 @@ function decodeFrame(data: WebSocket.RawData, isBinary: boolean): DecodedFrame {
       errorMessageSize: size,
       errorMessage: payload.toString('utf8'),
     }
-  if (frame[2] >> 4 !== 1)
+  }
+  if (frame[2] >> 4 !== 1) {
     throw new AppError(ErrorCodes.SPEECH_PROTOCOL_INVALID, '预期 JSON 识别结果')
+  }
   const body: unknown = payload.length
     ? JSON.parse(payload.toString('utf8'))
     : {}
@@ -220,16 +232,18 @@ function decodeFrame(data: WebSocket.RawData, isBinary: boolean): DecodedFrame {
  */
 export class VolcengineAsrProvider implements AsrProvider {
   constructor(private readonly options: VolcengineAsrOptions) {
-    if (!options.apiKey.trim())
+    if (!options.apiKey.trim()) {
       throw new AppError(ErrorCodes.ILLEGAL_PARAM, '火山引擎 API Key 不能为空')
+    }
     if (
       options.endpoint &&
       !['wss:', 'ws:'].includes(new URL(options.endpoint).protocol)
-    )
+    ) {
       throw new AppError(
         ErrorCodes.ILLEGAL_PARAM,
         '一句话识别需要 WebSocket 地址',
       )
+    }
   }
 
   // -------------------- 对外方法 --------------------
@@ -270,13 +284,18 @@ export class VolcengineAsrProvider implements AsrProvider {
         60_000,
       )
       const finish = (error?: unknown, text = '') => {
-        if (settled) return
+        if (settled) {
+          return
+        }
         settled = true
         clearTimeout(timeout)
         clearTimeout(sendTimer)
-        if (socket.readyState === WebSocket.OPEN) socket.close()
-        else if (socket.readyState === WebSocket.CONNECTING) socket.terminate()
-        if (error)
+        if (socket.readyState === WebSocket.OPEN) {
+          socket.close()
+        } else if (socket.readyState === WebSocket.CONNECTING) {
+          socket.terminate()
+        }
+        if (error) {
           reject(
             error instanceof AppError
               ? error
@@ -284,7 +303,7 @@ export class VolcengineAsrProvider implements AsrProvider {
                   cause: error,
                 }),
           )
-        else {
+        } else {
           speechLogger.info(
             { logId, text, elapsedMs: Date.now() - startedAt },
             'ASR transcription completed',
@@ -309,7 +328,9 @@ export class VolcengineAsrProvider implements AsrProvider {
         const chunks: Buffer[] = []
         let bodyBytes = 0
         const reportFailure = (cause?: Error) => {
-          if (settled) return
+          if (settled) {
+            return
+          }
           const responseBody = Buffer.concat(chunks).toString('utf8')
           speechLogger.error(
             {
@@ -338,7 +359,9 @@ export class VolcengineAsrProvider implements AsrProvider {
           )
         }
         response.on('data', (chunk: Buffer) => {
-          if (bodyBytes < 8192) chunks.push(chunk.subarray(0, 8192 - bodyBytes))
+          if (bodyBytes < 8192) {
+            chunks.push(chunk.subarray(0, 8192 - bodyBytes))
+          }
           bodyBytes += chunk.length
         })
         response.once('end', () => reportFailure())
@@ -349,7 +372,7 @@ export class VolcengineAsrProvider implements AsrProvider {
       })
       socket.on('error', (error) => finish(error))
       socket.on('close', () => {
-        if (!settled)
+        if (!settled) {
           finish(
             new AppError(
               ErrorCodes.SPEECH_PROVIDER_FAILED,
@@ -357,12 +380,15 @@ export class VolcengineAsrProvider implements AsrProvider {
               { retryable: true },
             ),
           )
+        }
       })
       let audioOffset = 0
       let sequence = 2
       // 初始化成功后才开始发送，200 ms PCM16 = 6400 字节。
       const sendNext = () => {
-        if (settled || socket.readyState !== WebSocket.OPEN) return
+        if (settled || socket.readyState !== WebSocket.OPEN) {
+          return
+        }
         const end = Math.min(audioOffset + 6400, audio.data.byteLength)
         const last = end === audio.data.byteLength
         const frame = encodeFrame(
@@ -379,7 +405,9 @@ export class VolcengineAsrProvider implements AsrProvider {
             finish(error)
             return
           }
-          if (!last && !settled) sendTimer = setTimeout(sendNext, 200)
+          if (!last && !settled) {
+            sendTimer = setTimeout(sendNext, 200)
+          }
         })
       }
       socket.on('open', () => {
@@ -405,12 +433,16 @@ export class VolcengineAsrProvider implements AsrProvider {
             ),
           ),
           (error) => {
-            if (error) finish(error)
+            if (error) {
+              finish(error)
+            }
           },
         )
       })
       socket.on('message', (data, isBinary) => {
-        if (settled) return
+        if (settled) {
+          return
+        }
         try {
           const decoded = decodeFrame(data, isBinary)
           // 错误帧按协议携带 UTF-8 错误描述，不能强制当作 JSON。
@@ -427,7 +459,9 @@ export class VolcengineAsrProvider implements AsrProvider {
           }
           if (decoded.header.flags & 2) {
             const text = decoded.payload.result?.text
-            if (text === undefined) throw new Error('最终识别结果缺少 text')
+            if (text === undefined) {
+              throw new Error('最终识别结果缺少 text')
+            }
             finish(undefined, text)
           } else if (!initialized) {
             initialized = true
@@ -450,10 +484,11 @@ export class VolcengineAsrProvider implements AsrProvider {
       !audio.data.byteLength ||
       audio.data.byteLength % 2 !== 0 ||
       !options.language.trim()
-    )
+    ) {
       throw new AppError(
         ErrorCodes.ILLEGAL_PARAM,
         '需要非空的 16 kHz 单声道 PCM16 音频和识别语言',
       )
+    }
   }
 }

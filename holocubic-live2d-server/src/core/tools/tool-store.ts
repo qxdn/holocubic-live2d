@@ -1,19 +1,33 @@
 import type { BaseTool } from './base-tool.ts'
+import type { Character } from '../character/definition.ts'
+import type { ServiceContext } from '../context.ts'
+import { AppError, ErrorCodes } from '../errors/index.ts'
 
-const tools = new Map<string, BaseTool<unknown, unknown>>()
+/** ServiceContext 仅供本次工具解析使用，请勿将其保存到工具实例或缓存中。 */
+type ToolFactory<Input, Output> = (
+  character: Character,
+  context: ServiceContext,
+) => Promise<BaseTool<Input, Output>>
 
-/** 仅保存调用方创建的实例；构造参数和依赖由工具定义处负责。 */
-export function registerTool<Input, Output>(instance: BaseTool<Input, Output>) {
-  // 不同工具的泛型在存储边界统一擦除，保存的仍是原实例。
-  tools.set(instance.getId(), instance as unknown as BaseTool<unknown, unknown>)
+const tools = new Map<string, ToolFactory<unknown, unknown>>()
+
+export function registerToolFactory<Input, Output>(
+  id: string,
+  factory: ToolFactory<Input, Output>,
+) {
+  tools.set(id, factory as unknown as ToolFactory<unknown, unknown>)
 }
 
-/** 按 getId() 获取共享实例；模块尚未导入或 ID 不存在时返回 undefined。 */
-export function getTool(id: string): BaseTool<unknown, unknown> | undefined {
-  return tools.get(id)
-}
-
-/** 获取已加载工具的实例列表，便于遍历并转换为 Mastra 工具。 */
-export function getTools(): BaseTool<unknown, unknown>[] {
-  return Array.from(tools.values())
+export function resolveCharacterTools(character: Character, context: ServiceContext) {
+  const factories = character.tools.map((id) => {
+    const factory = tools.get(id)
+    if (!factory) {
+      throw new AppError(
+        ErrorCodes.ILLEGAL_PARAM,
+        `${character.id} 配置了未注册的工具 ${id}`,
+      )
+    }
+    return factory
+  })
+  return Promise.all(factories.map((factory) => factory(character, context)))
 }

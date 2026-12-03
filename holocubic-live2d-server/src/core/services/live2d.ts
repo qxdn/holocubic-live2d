@@ -52,8 +52,11 @@ export async function pageLive2dModels(
   const motionsByModelId = new Map<string, Live2dMotionRecord[]>()
   for (const motion of motions) {
     const group = motionsByModelId.get(motion.modelId)
-    if (group) group.push(motion)
-    else motionsByModelId.set(motion.modelId, [motion])
+    if (group) {
+      group.push(motion)
+    } else {
+      motionsByModelId.set(motion.modelId, [motion])
+    }
   }
   // 保持模型分页查询的顺序，没有动作的模型返回 motions: []。
   const data = records.map((record) =>
@@ -70,7 +73,9 @@ export async function getLive2dModel(
   const repositories = context.getRepositories()
   const executor = context.getExecutor()
   const record = await repositories.live2dModels.findById(executor, id)
-  if (!record) return null
+  if (!record) {
+    return null
+  }
   const motions = await repositories.live2dMotions.findByModelId(
     executor,
     record.id,

@@ -21,8 +21,9 @@ export async function ensureChatSession(
       if (
         existing.resourceId !== resourceId ||
         existing.characterId !== characterId
-      )
+      ) {
         throw new AppError(ErrorCodes.ILLEGAL_PARAM, '会话归属不一致')
+      }
       return
     }
     const now = new Date()
@@ -35,6 +36,8 @@ export async function ensureChatSession(
       createdAt: now,
       updatedAt: now,
     })
-    if (!inserted) throw new AppError(ErrorCodes.CHAT_SESSION_INSERT_FAILED)
+    if (!inserted) {
+      throw new AppError(ErrorCodes.CHAT_SESSION_INSERT_FAILED)
+    }
   })
 }

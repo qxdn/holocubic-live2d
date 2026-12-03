@@ -20,7 +20,9 @@ export function getServiceContext(c: Context): ServiceContext {
 
 export function ensureTraceId(c: Context): string {
   const existing = c.get('traceId')
-  if (existing) return existing
+  if (existing) {
+    return existing
+  }
   const spanContext = trace.getActiveSpan()?.spanContext()
   const traceId =
     spanContext && isSpanContextValid(spanContext)

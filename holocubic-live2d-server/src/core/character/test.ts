@@ -1,5 +1,5 @@
 import { AnthropicProvider } from '../models/anthropic-provider.ts'
-import { createModel } from '../agent/index.ts'
+import { Live2dTool } from '../tools/live2d/index.ts'
 import { createCharacter } from './create-character.ts'
 import type { CharacterSpeechConfig } from './definition.ts'
 
@@ -13,18 +13,19 @@ export const testAgentSpeech: CharacterSpeechConfig = {
 export const createTestCharacter = () =>
   createCharacter({
     id: 'testAgent',
-    runtime: 'prismshadow',
+    runtime: 'mastra',
+    tools: [Live2dTool.id],
     agentId: 'test-agent',
     name: 'Test Agent',
     persona: '你是一个测试助手。请用简洁的中文回答用户的问题。',
-    model: { type: 'live2d', modelId: 'hiyori' },
+    renderModel: { type: 'live2d', modelId: 'hiyori' },
     speech: testAgentSpeech,
-    agentModel: createModel(
-      new AnthropicProvider({
+    agentModel: {
+      provider: new AnthropicProvider({
         name: 'kimi',
         baseUrl: 'https://api.kimi.com/coding/v1',
         apiKey: process.env.OPENAI_API_KEY!,
       }),
-      'kimi-k2.6',
-    ),
+      modelId: process.env.KIMI_CODE_MODEL || 'kimi-k2.6',
+    },
   })

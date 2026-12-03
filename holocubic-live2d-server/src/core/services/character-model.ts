@@ -6,7 +6,7 @@ import { frame2dModels } from '../frame2d/index.ts'
 /** 两种渲染器共用动作名称协议，各自校验模型来源。 */
 export async function getCharacterModel(
   context: ServiceContext,
-  model: Character['model'],
+  model: Character['renderModel'],
 ) {
   switch (model.type) {
     case 'live2d':

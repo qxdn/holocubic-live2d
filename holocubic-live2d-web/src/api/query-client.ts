@@ -8,7 +8,9 @@ import { toast } from "sonner"
 
 function showError(error: Error) {
   // 组件卸载或主动取消请求不需要提示。
-  if (error.name === "AbortError" || isCancelledError(error)) return
+  if (error.name === "AbortError" || isCancelledError(error)) {
+    return
+  }
 
   const message = error.message || "请求失败，请稍后重试"
   // 相同消息复用同一个 Toast，避免多个请求同时失败时堆叠。

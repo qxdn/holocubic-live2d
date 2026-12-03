@@ -1,4 +1,3 @@
 export { BaseTool } from './base-tool.ts'
-export { registerTool, getTool, getTools } from './tool-store.ts'
-export { HelloTool, helloTool } from './hello/index.ts'
+export { registerToolFactory, resolveCharacterTools } from './tool-store.ts'
 export { Live2dTool } from './live2d/index.ts'

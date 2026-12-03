@@ -22,7 +22,9 @@ class PcmProcessor extends AudioWorkletProcessor {
 
   process(inputs: Float32Array[][]): boolean {
     const audio = inputs[0]?.[0]
-    if (!audio) return true
+    if (!audio) {
+      return true
+    }
     for (const value of audio) {
       const sample = Math.max(-1, Math.min(1, value))
       this.view.setInt16(

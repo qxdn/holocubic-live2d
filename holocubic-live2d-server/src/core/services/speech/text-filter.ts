@@ -1,10 +1,5 @@
 /** 标签及其内部内容都不参与朗读；新增隐藏标签时在此扩展。 */
-const HIDDEN_TAGS: readonly string[] = [
-  'think',
-  'motion',
-  'script',
-  'style',
-]
+const HIDDEN_TAGS: readonly string[] = ['think', 'motion', 'script', 'style']
 
 /** 增量过滤标签：跨分块保留未闭合标签，隐藏内心独白、动作和脚本内容。 */
 export class SpeechTextFilter {
@@ -22,13 +17,17 @@ export class SpeechTextFilter {
       }
       output += this.readText(start)
       // 数学比较符号不是标签；单独的 < 留待下个分块确认。
-      if (this.pending.length === 1) break
+      if (this.pending.length === 1) {
+        break
+      }
       if (!/^<[/!a-z]/i.test(this.pending)) {
         output += this.readText(1)
         continue
       }
       const end = this.pending.indexOf('>')
-      if (end === -1) break
+      if (end === -1) {
+        break
+      }
       const tag = this.pending.slice(0, end + 1)
       this.pending = this.pending.slice(end + 1)
       output += this.processTag(tag)
@@ -46,14 +45,20 @@ export class SpeechTextFilter {
   /** 完整标签更新隐藏栈；非隐藏状态下的 br 转为换行。 */
   private processTag(tag: string): string {
     const match = /^<\s*(\/?)\s*([\w-]+)/.exec(tag)
-    if (!match) return ''
+    if (!match) {
+      return ''
+    }
     const name = match[2].toLowerCase()
     if (!HIDDEN_TAGS.includes(name)) {
       return name === 'br' && !this.hidden.length ? '\n' : ''
     }
     if (match[1]) {
-      if (this.hidden.at(-1) === name) this.hidden.pop()
-    } else if (!tag.endsWith('/>')) this.hidden.push(name)
+      if (this.hidden.at(-1) === name) {
+        this.hidden.pop()
+      }
+    } else if (!tag.endsWith('/>')) {
+      this.hidden.push(name)
+    }
     return ''
   }
 

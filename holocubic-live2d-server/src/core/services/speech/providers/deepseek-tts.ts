@@ -17,8 +17,9 @@ export interface DeepseekTtsOptions {
 /** @see https://api-docs.deepseek.com/zh-cn/guides/tts/ */
 export class DeepseekTtsProvider implements TtsProvider {
   constructor(private readonly config: DeepseekTtsOptions) {
-    if (!config.apiKey.trim())
+    if (!config.apiKey.trim()) {
       throw new AppError(ErrorCodes.TTS_PROVIDER_CONFIG_INVALID)
+    }
   }
 
   openSession(
@@ -26,12 +27,14 @@ export class DeepseekTtsProvider implements TtsProvider {
     callbacks: TtsCallbacks,
   ): Promise<TtsSession> {
     const voice = options.voice.trim()
-    if (!['stella', 'tide'].includes(voice))
+    if (!['stella', 'tide'].includes(voice)) {
       return Promise.reject(
         new AppError(ErrorCodes.ILLEGAL_PARAM, '不支持的 DeepSeek 音色'),
       )
-    if (options.signal?.aborted)
+    }
+    if (options.signal?.aborted) {
       return Promise.reject(new AppError(ErrorCodes.TTS_CANCELED))
+    }
 
     return new Promise((resolve, reject) => {
       const url = new URL(
@@ -60,15 +63,20 @@ export class DeepseekTtsProvider implements TtsProvider {
         ws.terminate()
       }
       const fail = (cause: unknown) => {
-        if (state === 'closed') return
+        if (state === 'closed') {
+          return
+        }
         const error =
           cause instanceof AppError
             ? cause
             : new AppError(ErrorCodes.TTS_PROVIDER_FAILED, undefined, { cause })
         log.warn({ err: error }, 'DeepSeek TTS session failed')
         clean()
-        if (opened) callbacks.onError(error)
-        else reject(error)
+        if (opened) {
+          callbacks.onError(error)
+        } else {
+          reject(error)
+        }
       }
       const armTimeout = () => {
         clearTimeout(timer)
@@ -78,9 +86,13 @@ export class DeepseekTtsProvider implements TtsProvider {
         )
       }
       const cancel = () => {
-        if (state === 'closed') return
+        if (state === 'closed') {
+          return
+        }
         clean()
-        if (!opened) reject(new AppError(ErrorCodes.TTS_CANCELED))
+        if (!opened) {
+          reject(new AppError(ErrorCodes.TTS_CANCELED))
+        }
       }
       const lifetime = setTimeout(
         () => fail(new AppError(ErrorCodes.TTS_TIMEOUT)),
@@ -88,13 +100,16 @@ export class DeepseekTtsProvider implements TtsProvider {
       )
       const send = (message: Record<string, string>) => {
         try {
-          if (ws.readyState !== WebSocket.OPEN)
+          if (ws.readyState !== WebSocket.OPEN) {
             throw new AppError(
               ErrorCodes.TTS_PROVIDER_FAILED,
               'DeepSeek TTS connection is not open',
             )
+          }
           ws.send(JSON.stringify(message), (error) => {
-            if (error) fail(error)
+            if (error) {
+              fail(error)
+            }
           })
           armTimeout()
         } catch (error) {
@@ -103,15 +118,20 @@ export class DeepseekTtsProvider implements TtsProvider {
       }
       const session: TtsSession = {
         sendText(text) {
-          if (state !== 'ready')
+          if (state !== 'ready') {
             throw new AppError(
               ErrorCodes.TTS_PROVIDER_FAILED,
               '语音会话已结束输入',
             )
-          if (text) send({ event: 'text', text })
+          }
+          if (text) {
+            send({ event: 'text', text })
+          }
         },
         finish() {
-          if (state !== 'ready') return
+          if (state !== 'ready') {
+            return
+          }
           state = 'finishing'
           send({ event: 'finish_text' })
         },
@@ -119,7 +139,9 @@ export class DeepseekTtsProvider implements TtsProvider {
       }
       options.signal?.addEventListener('abort', cancel, { once: true })
       ws.on('open', () => {
-        if (state === 'closed') return
+        if (state === 'closed') {
+          return
+        }
         opened = true
         state = 'ready'
         armTimeout()
@@ -136,7 +158,9 @@ export class DeepseekTtsProvider implements TtsProvider {
         )
       })
       ws.on('message', (data, binary) => {
-        if (state === 'closed') return
+        if (state === 'closed') {
+          return
+        }
         try {
           const bytes = Array.isArray(data)
             ? Buffer.concat(data)
@@ -144,13 +168,18 @@ export class DeepseekTtsProvider implements TtsProvider {
               ? data
               : Buffer.from(data)
           if (binary) {
-            if (bytes.length % 2)
+            if (bytes.length % 2) {
               throw new AppError(
                 ErrorCodes.TTS_PROVIDER_FAILED,
                 'Invalid DeepSeek PCM16 audio',
               )
-            if (bytes.length) callbacks.onAudio(bytes)
-            if (ws.readyState === WebSocket.OPEN) armTimeout()
+            }
+            if (bytes.length) {
+              callbacks.onAudio(bytes)
+            }
+            if (ws.readyState === WebSocket.OPEN) {
+              armTimeout()
+            }
             return
           }
           const event: unknown = JSON.parse(bytes.toString('utf8'))
@@ -161,11 +190,12 @@ export class DeepseekTtsProvider implements TtsProvider {
             event.event !== 'finish' ||
             !('code' in event) ||
             typeof event.code !== 'string'
-          )
+          ) {
             throw new AppError(
               ErrorCodes.TTS_PROVIDER_FAILED,
               'Invalid DeepSeek TTS event',
             )
+          }
           if (event.code !== 'success') {
             log.warn({ code: event.code }, 'DeepSeek TTS rejected synthesis')
             throw new AppError(
@@ -173,11 +203,12 @@ export class DeepseekTtsProvider implements TtsProvider {
               `DeepSeek 语音合成失败：${event.code}`,
             )
           }
-          if (state !== 'finishing')
+          if (state !== 'finishing') {
             throw new AppError(
               ErrorCodes.TTS_PROVIDER_FAILED,
               'DeepSeek TTS finished before text input ended',
             )
+          }
           clean()
           callbacks.onDone()
         } catch (error) {
@@ -186,13 +217,14 @@ export class DeepseekTtsProvider implements TtsProvider {
       })
       ws.on('error', fail)
       ws.on('close', () => {
-        if (state !== 'closed')
+        if (state !== 'closed') {
           fail(
             new AppError(
               ErrorCodes.TTS_PROVIDER_FAILED,
               'DeepSeek TTS upstream closed before completion',
             ),
           )
+        }
       })
     })
   }

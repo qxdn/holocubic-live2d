@@ -25,22 +25,25 @@ export interface VolcengineTtsOptions {
  */
 export class VolcengineTtsProvider implements TtsProvider {
   constructor(private readonly config: VolcengineTtsOptions) {
-    if (!config.apiKey.trim())
+    if (!config.apiKey.trim()) {
       throw new AppError(ErrorCodes.TTS_PROVIDER_CONFIG_INVALID)
+    }
   }
 
   openSession(
     options: TtsOptions,
     callbacks: TtsCallbacks,
   ): Promise<TtsSession> {
-    if (!options.voice.trim())
+    if (!options.voice.trim()) {
       return Promise.reject(new AppError(ErrorCodes.ILLEGAL_PARAM))
-    if (options.signal?.aborted)
+    }
+    if (options.signal?.aborted) {
       return Promise.reject(
         new AppError(ErrorCodes.TTS_CANCELED, undefined, {
           cause: options.signal.reason,
         }),
       )
+    }
     return new Promise((resolve, reject) => {
       const sessionId = randomUUID()
       const log = logger.child({ provider: 'volcengine', sessionId })
@@ -72,27 +75,38 @@ export class VolcengineTtsProvider implements TtsProvider {
         ws.terminate()
       }
       const fail = (cause: unknown) => {
-        if (state === 'closed') return
+        if (state === 'closed') {
+          return
+        }
         const error =
           cause instanceof AppError
             ? cause
             : new AppError(ErrorCodes.TTS_PROVIDER_FAILED, undefined, { cause })
         clean()
-        if (opened) callbacks.onError(error)
-        else reject(error)
+        if (opened) {
+          callbacks.onError(error)
+        } else {
+          reject(error)
+        }
       }
       const armTimeout = (ms: number) => {
         clearTimeout(timer)
         timer = setTimeout(() => fail(new AppError(ErrorCodes.TTS_TIMEOUT)), ms)
       }
       const send = (event: number, payload: unknown = {}, id?: string) => {
-        if (ws.readyState !== WebSocket.OPEN || ws.bufferedAmount > 256 * 1024)
+        if (
+          ws.readyState !== WebSocket.OPEN ||
+          ws.bufferedAmount > 256 * 1024
+        ) {
           throw new AppError(
             ErrorCodes.TTS_PROVIDER_FAILED,
             'TTS upstream unavailable or congested',
           )
+        }
         ws.send(encodeTtsFrame(event, payload, id), (error) => {
-          if (error) fail(error)
+          if (error) {
+            fail(error)
+          }
         })
       }
       const request = (event: number, text?: string) => ({
@@ -108,10 +122,14 @@ export class VolcengineTtsProvider implements TtsProvider {
         },
       })
       const cancel = () => {
-        if (state === 'closed') return
+        if (state === 'closed') {
+          return
+        }
         const wasOpened = opened
         clean()
-        if (!wasOpened) reject(new AppError(ErrorCodes.TTS_CANCELED))
+        if (!wasOpened) {
+          reject(new AppError(ErrorCodes.TTS_CANCELED))
+        }
       }
       const lifetime = setTimeout(
         () => fail(new AppError(ErrorCodes.TTS_TIMEOUT)),
@@ -119,12 +137,15 @@ export class VolcengineTtsProvider implements TtsProvider {
       )
       const session: TtsSession = {
         sendText(text) {
-          if (state !== 'ready')
+          if (state !== 'ready') {
             throw new AppError(
               ErrorCodes.TTS_PROVIDER_FAILED,
               '语音会话已结束输入',
             )
-          if (!text) return
+          }
+          if (!text) {
+            return
+          }
           try {
             send(
               TtsEvent.TaskRequest,
@@ -137,7 +158,9 @@ export class VolcengineTtsProvider implements TtsProvider {
           }
         },
         finish() {
-          if (state !== 'ready') return
+          if (state !== 'ready') {
+            return
+          }
           state = 'finishing'
           try {
             send(TtsEvent.FinishSession, {}, sessionId)
@@ -180,13 +203,16 @@ export class VolcengineTtsProvider implements TtsProvider {
         }
       })
       ws.on('message', (data, binary) => {
-        if (state === 'closed') return
+        if (state === 'closed') {
+          return
+        }
         try {
-          if (!binary)
+          if (!binary) {
             throw new AppError(
               ErrorCodes.TTS_PROVIDER_FAILED,
               'Expected binary TTS frame',
             )
+          }
           const frame = decodeTtsFrame(
             Buffer.isBuffer(data) ? data : Buffer.from(data as ArrayBuffer),
           )
@@ -204,11 +230,12 @@ export class VolcengineTtsProvider implements TtsProvider {
               'TTS upstream rejected session',
             )
           }
-          if (frame.event >= 100 && frame.id !== sessionId)
+          if (frame.event >= 100 && frame.id !== sessionId) {
             throw new AppError(
               ErrorCodes.TTS_PROVIDER_FAILED,
               'TTS session ID mismatch',
             )
+          }
           if (
             frame.event === TtsEvent.ConnectionStarted &&
             state === 'connection'
@@ -228,22 +255,30 @@ export class VolcengineTtsProvider implements TtsProvider {
             armTimeout(60_000)
             resolve(session)
           } else if (frame.event === TtsEvent.Audio) {
-            if (!opened || frame.type !== 11 || frame.payload.length % 2 !== 0)
+            if (
+              !opened ||
+              frame.type !== 11 ||
+              frame.payload.length % 2 !== 0
+            ) {
               throw new AppError(
                 ErrorCodes.TTS_PROVIDER_FAILED,
                 'Invalid TTS PCM audio',
               )
+            }
             if (frame.payload.length) {
               receivedAudio = true
               callbacks.onAudio(frame.payload)
             }
-            if (ws.readyState === WebSocket.OPEN) armTimeout(60_000)
+            if (ws.readyState === WebSocket.OPEN) {
+              armTimeout(60_000)
+            }
           } else if (frame.event === TtsEvent.SessionFinished) {
-            if (state !== 'finishing' || !receivedAudio)
+            if (state !== 'finishing' || !receivedAudio) {
               throw new AppError(
                 ErrorCodes.TTS_PROVIDER_FAILED,
                 'Incomplete TTS session',
               )
+            }
             clean()
             callbacks.onDone()
           } else if (
@@ -262,13 +297,14 @@ export class VolcengineTtsProvider implements TtsProvider {
       })
       ws.on('error', fail)
       ws.on('close', () => {
-        if (state !== 'closed')
+        if (state !== 'closed') {
           fail(
             new AppError(
               ErrorCodes.TTS_PROVIDER_FAILED,
               'TTS upstream closed before completion',
             ),
           )
+        }
       })
     })
   }

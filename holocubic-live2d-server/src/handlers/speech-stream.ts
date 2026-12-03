@@ -33,9 +33,13 @@ const MAX_PENDING_TRANSCRIPTIONS = 2 // ASR 同时处理上限；超过时丢弃
 /** 将 Hono WebSocket 事件中的消息数据统一转换为 Buffer。 */
 function toBuffer(data: unknown): Buffer {
   // 文本帧用于控制消息，按 UTF-8 编码后交给统一解析逻辑。
-  if (typeof data === 'string') return Buffer.from(data)
+  if (typeof data === 'string') {
+    return Buffer.from(data)
+  }
   // 二进制帧在 WebSocket API 中通常以 ArrayBuffer 表示。
-  if (data instanceof ArrayBuffer) return Buffer.from(data)
+  if (data instanceof ArrayBuffer) {
+    return Buffer.from(data)
+  }
   // 视图可能只占底层 buffer 的一段，需保留 byteOffset 和 byteLength。
   if (ArrayBuffer.isView(data)) {
     return Buffer.from(data.buffer, data.byteOffset, data.byteLength)
@@ -54,7 +58,9 @@ export const speechStreamHandler = upgradeWebSocket((c) => {
 
   const character = getCharacter(characterId)
   const asrOptions = character.speech?.asr
-  if (!asrOptions) throw new AppError(ErrorCodes.AGENT_ASR_NOT_CONFIGURED)
+  if (!asrOptions) {
+    throw new AppError(ErrorCodes.AGENT_ASR_NOT_CONFIGURED)
+  }
   const provider = asrProviderFactory(asrOptions.provider)
   const connectionId = crypto.randomUUID()
   const connectedAt = Date.now()
@@ -85,7 +91,9 @@ export const speechStreamHandler = upgradeWebSocket((c) => {
   let pendingTranscriptions = 0
 
   const sendJson = (ws: SpeechSocket, message: Record<string, unknown>) => {
-    if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(message))
+    if (ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify(message))
+    }
   }
 
   const sendError = (ws: SpeechSocket, code: string, message: string) => {
@@ -112,7 +120,9 @@ export const speechStreamHandler = upgradeWebSocket((c) => {
 
   /** 将 VAD 切出的整句交给角色配置的 ASR provider。 */
   const transcribe = (audio: Buffer, durationMs: number, ws: SpeechSocket) => {
-    if (durationMs < MIN_SPEECH_MS) return
+    if (durationMs < MIN_SPEECH_MS) {
+      return
+    }
     if (pendingTranscriptions >= MAX_PENDING_TRANSCRIPTIONS) {
       sendError(ws, ErrorCodes.SPEECH_QUEUE_FULL.code, '语音识别队列已满')
       return
@@ -189,7 +199,9 @@ export const speechStreamHandler = upgradeWebSocket((c) => {
     utterance.push(frame)
     utteranceBytes += frame.byteLength
     speechMs += SILERO_VAD_FRAME_MS
-    if (probability >= END_THRESHOLD) voicedMs += SILERO_VAD_FRAME_MS
+    if (probability >= END_THRESHOLD) {
+      voicedMs += SILERO_VAD_FRAME_MS
+    }
     silenceMs =
       probability < END_THRESHOLD ? silenceMs + SILERO_VAD_FRAME_MS : 0
     if (silenceMs >= END_SILENCE_MS || speechMs >= MAX_SPEECH_MS) {
@@ -207,14 +219,20 @@ export const speechStreamHandler = upgradeWebSocket((c) => {
         sendError(ws, ErrorCodes.SPEECH_PROTOCOL_INVALID.code, '无效的控制消息')
         return
       }
-      if (message.type === 'stop' && active) finishUtterance(ws)
-      if (message.type === 'ping') sendJson(ws, { type: 'pong' })
+      if (message.type === 'stop' && active) {
+        finishUtterance(ws)
+      }
+      if (message.type === 'ping') {
+        sendJson(ws, { type: 'pong' })
+      }
       return
     }
 
     const chunk = toBuffer(data)
     receivedBytes += chunk.byteLength
-    if (chunk.byteLength === 0) return
+    if (chunk.byteLength === 0) {
+      return
+    }
     pendingBytes = pendingBytes.length
       ? Buffer.concat([pendingBytes, chunk])
       : chunk
@@ -222,7 +240,9 @@ export const speechStreamHandler = upgradeWebSocket((c) => {
       const frame = pendingBytes.subarray(0, SILERO_VAD_FRAME_BYTES)
       pendingBytes = pendingBytes.subarray(SILERO_VAD_FRAME_BYTES)
       await processFrame(frame, ws)
-      if (closed) return
+      if (closed) {
+        return
+      }
     }
   }
 

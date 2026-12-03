@@ -23,7 +23,9 @@ export function useTts() {
   }
 
   const play = (data: unknown) => {
-    if (!context.current) return
+    if (!context.current) {
+      return
+    }
     if (
       typeof data !== "object" ||
       data === null ||
@@ -35,12 +37,17 @@ export function useTts() {
       data.sampleRate !== 24000 ||
       !("channels" in data) ||
       data.channels !== 1
-    )
+    ) {
       throw new Error("不支持的 TTS 音频格式")
+    }
 
     const raw = atob(data.audio)
-    if (!raw.length) return
-    if (raw.length % 2) throw new Error("TTS PCM 数据长度无效")
+    if (!raw.length) {
+      return
+    }
+    if (raw.length % 2) {
+      throw new Error("TTS PCM 数据长度无效")
+    }
     const bytes = Uint8Array.from(raw, (char) => char.charCodeAt(0))
     const view = new DataView(bytes.buffer)
     const buffer = context.current.createBuffer(1, bytes.length / 2, 24000)

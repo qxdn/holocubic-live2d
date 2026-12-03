@@ -44,11 +44,15 @@ export const SpeechStreamInput = ({
     let node: AudioWorkletNode | undefined
     let ws: WebSocket | undefined
     const releaseMicrophone = () => {
-      if (node) node.port.onmessage = null
+      if (node) {
+        node.port.onmessage = null
+      }
       node?.disconnect()
       source?.disconnect()
       media?.getTracks().forEach((track) => track.stop())
-      if (context && context.state !== "closed") void context.close()
+      if (context && context.state !== "closed") {
+        void context.close()
+      }
     }
     const clean = () => {
       releaseMicrophone()
@@ -62,8 +66,9 @@ export const SpeechStreamInput = ({
     signal.addEventListener("abort", clean, { once: true })
     setPhase("starting")
     try {
-      if (!navigator.mediaDevices?.getUserMedia)
+      if (!navigator.mediaDevices?.getUserMedia) {
         throw new Error("请使用 HTTPS 或 localhost 并允许麦克风权限")
+      }
       context = new AudioContext({ sampleRate: 16000 })
       await context.resume()
       signal.throwIfAborted()
@@ -94,8 +99,11 @@ export const SpeechStreamInput = ({
         const finish = (error?: Error) => {
           window.clearTimeout(timeout)
           signal.removeEventListener("abort", cancel)
-          if (error) reject(error)
-          else resolve()
+          if (error) {
+            reject(error)
+          } else {
+            resolve()
+          }
         }
         connection.onerror = () => finish(new Error("语音连接失败"))
         connection.onclose = () => finish(new Error("语音连接已断开"))
@@ -104,14 +112,17 @@ export const SpeechStreamInput = ({
             const message = JSON.parse(data)
             if (message.success === false) {
               const error = new Error(message.message || "语音识别失败")
-              if (ready) toast.error(error.message)
+              if (ready) {
+                toast.error(error.message)
+              }
               finish(error)
             } else if (message.type === "ready") {
               if (
                 message.sampleRate !== 16000 ||
                 message.format !== "pcm_s16le"
-              )
+              ) {
                 throw new Error("不支持的语音格式")
+              }
               ready = true
               finish()
             } else if (
@@ -148,7 +159,9 @@ export const SpeechStreamInput = ({
         channelCountMode: "explicit",
       })
       node.port.onmessage = ({ data }: MessageEvent<ArrayBuffer>) => {
-        if (connection.readyState !== WebSocket.OPEN) return
+        if (connection.readyState !== WebSocket.OPEN) {
+          return
+        }
         if (connection.bufferedAmount > 16000 * 2 * 5) {
           toast.error("语音上传过慢，请重试")
           controller.abort()
@@ -169,14 +182,17 @@ export const SpeechStreamInput = ({
       }
     } finally {
       // Permission or module loading can finish after unmount.
-      if (signal.aborted) clean()
+      if (signal.aborted) {
+        clean()
+      }
     }
   }
 
   const stop = () => {
     stopCapture.current()
-    if (socket.current?.readyState === WebSocket.OPEN)
+    if (socket.current?.readyState === WebSocket.OPEN) {
       socket.current.send(JSON.stringify({ type: "stop" }))
+    }
     // Keep the socket alive to receive pending ASR results; next start replaces it.
     setPhase("idle")
   }

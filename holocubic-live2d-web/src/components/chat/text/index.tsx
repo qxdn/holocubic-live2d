@@ -29,7 +29,9 @@ function prepareThinkTags(text: string, streaming: boolean): string {
     if (next === undefined) {
       let remainder = text.slice(cursor)
       if (streaming) {
-        const partialTag = remainder.match(/<\/?(?:t(?:h(?:i(?:n(?:k)?)?)?)?)?$/i)
+        const partialTag = remainder.match(
+          /<\/?(?:t(?:h(?:i(?:n(?:k)?)?)?)?)?$/i
+        )
         if (partialTag) {
           remainder = remainder.slice(0, -partialTag[0].length)
         }
@@ -50,7 +52,9 @@ function prepareThinkTags(text: string, streaming: boolean): string {
     }
   }
 
-  if (insideThought) output += "</think>"
+  if (insideThought) {
+    output += "</think>"
+  }
   return output
 }
 

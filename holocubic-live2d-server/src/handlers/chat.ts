@@ -4,7 +4,7 @@ import { getCharacterModel } from '../core/services/character-model.ts'
 import { ensureChatSession } from '../core/services/chat-session.ts'
 import { AppError, ErrorCodes } from '../core/errors/index.ts'
 import { logger } from '../core/logger/index.ts'
-import { agentEngine } from '../core/agent/runtime.ts'
+import { getAgentEngine } from '../core/agent/runtime.ts'
 import { getCharacter } from '../core/character/registry.ts'
 import type { Handler } from 'hono'
 import { getServiceContext } from '../middleware/request-context.ts'
@@ -22,10 +22,10 @@ export const chatHandler: Handler = async (c) => {
   if (body.enableTts && !tts) {
     throw new AppError(ErrorCodes.CHARACTER_TTS_NOT_CONFIGURED)
   }
-  if (!['live2d', 'frame2d'].includes(character.model.type)) {
+  if (!['live2d', 'frame2d'].includes(character.renderModel.type)) {
     throw new AppError(ErrorCodes.ILLEGAL_PARAM, '暂不支持该角色模型类型')
   }
-  if (!(await getCharacterModel(serviceContext, character.model))) {
+  if (!(await getCharacterModel(serviceContext, character.renderModel))) {
     throw new AppError(ErrorCodes.LIVE2D_MODEL_NOT_FOUND)
   }
   const messages = await validateUIMessages({
@@ -47,7 +47,7 @@ export const chatHandler: Handler = async (c) => {
     resourceId,
     characterId: character.id,
   })
-  const stream = await agentEngine.stream(
+  const stream = await getAgentEngine(character.runtime).stream(
     {
       character,
       messages,

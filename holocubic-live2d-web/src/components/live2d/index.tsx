@@ -67,9 +67,13 @@ export const Live2D = ({ modelUrl, ref }: Live2DProps) => {
     () => ({
       async playMotion(name) {
         const model = modelRef.current
-        if (!model) throw new Error("Live2D 尚未就绪")
+        if (!model) {
+          throw new Error("Live2D 尚未就绪")
+        }
         const motion = getMotions(modelUrl).get(name)
-        if (!motion) throw new Error(`当前模型不支持动作：${name}`)
+        if (!motion) {
+          throw new Error(`当前模型不支持动作：${name}`)
+        }
         return model.motion(motion.group, motion.index)
       },
     }),
@@ -110,7 +114,9 @@ export const Live2D = ({ modelUrl, ref }: Live2DProps) => {
           setError(cause instanceof Error ? cause.message : "模型加载失败")
         }
       } finally {
-        if (!disposed) setLoading(false)
+        if (!disposed) {
+          setLoading(false)
+        }
       }
     }
     void initialize()

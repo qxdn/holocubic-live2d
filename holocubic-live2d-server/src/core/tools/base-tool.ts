@@ -1,11 +1,11 @@
-import { createTool, noopObserve } from '@mastra/core/tools'
+import { noopObserve } from '@mastra/core/tools'
 import type {
   ToolExecuteContext,
   ToolExecutionContext,
 } from '@mastra/core/tools'
 import type { z } from 'zod'
 import type { ServiceContext } from '../context.ts'
-import { AppError, ErrorCodes } from '../errors/index.ts'
+import { AppError } from '../errors/index.ts'
 
 /** 客户端和服务端工具共用基类，服务端执行时提供钩子和日志。 */
 export abstract class BaseTool<Input = void, Output = unknown> {
@@ -23,31 +23,11 @@ export abstract class BaseTool<Input = void, Output = unknown> {
   }
 
   /** 工具必须声明参数 Schema，无参数时可返回 z.object({})。 */
-  protected abstract getInputSchema(): z.ZodType<Input>
+  public abstract getInputSchema(): z.ZodType<Input>
 
   /** 输出校验可选；需要时由具体工具提供。 */
-  protected getOutputSchema(): z.ZodType<Output> | undefined {
+  public getOutputSchema(): z.ZodType<Output> | undefined {
     return undefined
-  }
-
-  toMastraTool() {
-    const id = this.getId()
-    const description = this.getDescription()
-    const execution = this.getExecution()
-    const execute = execution === 'server' ? this.getExecutor() : undefined
-    if (execution === 'server' && !execute) {
-      throw new AppError(
-        ErrorCodes.TOOL_SERVER_EXECUTOR_MISSING,
-        `${id} 服务端工具必须实现 execute()`,
-      )
-    }
-    return createTool({
-      id,
-      description,
-      inputSchema: this.getInputSchema(),
-      outputSchema: this.getOutputSchema(),
-      execute,
-    })
   }
 
   /** 执行前调用；抛错时停止执行，未重写时跳过。支持异步处理。 */
@@ -68,9 +48,11 @@ export abstract class BaseTool<Input = void, Output = unknown> {
     context: ToolExecuteContext<ToolExecutionContext>,
   ): Output | Promise<Output>
 
-  protected getExecutor() {
+  getExecutor() {
     const execute = this.execute?.bind(this)
-    if (!execute) return undefined
+    if (!execute) {
+      return undefined
+    }
     const id = this.getId()
     return async (
       input: Input,
